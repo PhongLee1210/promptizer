@@ -5,20 +5,26 @@ Driven by `/mvp-loop` (`.claude/commands/mvp-loop.md`), every 2 hours. States: R
 ## Next loop
 
 1. **Owner decisions.**
-   - `decisions/T-6.3.1.md` (conflict rule; rec. A) now blocks T-6.3.2 and T-6.3.5.
-   - `decisions/T-6.1.2.md`: the owner built option A in #37 ("checked in with the owner"). Write `APPROVED: A` so the file matches.
-   - `decisions/T-2.4.3-token-reach.md`: now also covers F-18 (two in-memory session managers, popup and worker).
+   - `decisions/T-6.3.1.md` (conflict rule; rec. A) blocks T-6.3.2 and T-6.3.5, which are the last Epic 6 build tasks.
+   - `decisions/T-6.1.2.md`: the owner built option A in #37. Write `APPROVED: A` so the file matches.
+   - `decisions/T-2.4.3-token-reach.md`: also covers F-18.
    - `T-3.0.1.md` and `T-3.1.1.md` are still blank, though the owner's PRs treat both as A.
-2. **Review.** Fresh-verify #42 at 3f15356: the sign-out guard in `pushPromptEdit`, `not_found` limited to PATCH, `isUpdatePromptMessage` id/changes validation. On PASS, T-6.2.1 → VERIFIED and tick boxes 1–2. #40 and #41 passed in loop 15.
-3. **Build next, stacked on #42 (`mvp/T-6.2.1-edit-push`):**
-   - T-6.2.2 (picker edit/delete UI; show `fields` validation errors inline, closing T-6.2.1 box 3; reuse `OFFLINE_SAVE_MESSAGE` + the `navigator.onLine` gate from #41; delete needs a `DELETE` relay through the worker like `promptizer:update-prompt`).
-   - Then T-6.3.3 (retry states, after T-6.2.1 only).
-   - Then T-6.2.3.
-4. **F-18 (medium):** worker vs popup renewal guards. It needs an owner call before a fix.
-5. **Stack (bottom → top):** main ← #11 ← #13 ← #14 ← #15 ← #16 ← #17 ← #18 ← #19 ← #20 ← #21 ← #22 ← #23 ← #24 ← #25 ← #26 ← #28 ← #29 ← #31 ← #32 ← #37 ← #38 ← #39 ← #40 ← #41 ← #42.
-   - #33 (F-15) also sits on #32, in parallel with #37. Whichever merges second needs a small rebase in `session-manager.ts` / `account-session.ts`.
+2. **Review.** Fresh-verify #44 at abe34a0 (T-6.3.3). abe34a0 fixes loop 16's medium finding (an unmapped 4xx such as 409 showed "couldn't reach" plus a Retry loop) and the low focus and offline-text findings. Loop 17's verifier stopped on a rate limit before it reported, so nothing has been verified yet. On PASS, T-6.3.3 → VERIFIED and tick its boxes.
+3. **T-6.2.3 (#45):** the owner runs `pnpm -C apps/chrome-extension run test:e2e:web-link` locally (needs `apps/web/.env` and Supabase). If it is green, T-6.2.3 → VERIFIED. Cloud can't run it (F-1).
+4. **Build next: F-19**, on top of #44 (`mvp/T-6.3.3-retry-states`). Scoped in loop 17, not started:
+   - Disable the save step's top-bar Close while the save is in flight (`renderSaving` in `src/content/result-window.ts`; keep a ref next to `cancelButton`).
+   - Extend `e2e/tests/save-prompt.mjs`:
+     - clicking Cancel (not Escape) sends nothing
+     - Close and Cancel are disabled while `holdSavePromptApi` holds the request
+     - a later save shows no "Stored in your Promptizer account" status (search every `[role=status]`; the offline note is also a status)
+     - a 400 validation message shows and focuses the title
+     - removing the session clears `promptizer.firstSaveNoticeShown`
+5. **F-18 (medium):** worker vs popup renewal guards. It needs an owner call.
+6. **Stack (bottom → top):** main ← #11 ← … ← #41 ← #42 ← #43 ← #44.
+   - #45 (T-6.2.3) sits on #43, in parallel with #44.
+   - #33 (F-15) sits on #32, in parallel with #37.
    - Off `main`: #9, #10 (← #12), #27, #30, #34 ← #35 ← #36.
-6. **Supabase is still unreachable from cloud (F-1).**
+7. **Supabase is still unreachable from cloud (F-1; health probe 000 in loop 17).**
 
 Cloud E2E recipe (extension): run per app, not through turbo (turbo strips env): `cd apps/chrome-extension && CI=1 PUPPETEER_EXECUTABLE_PATH=/opt/pw-browsers/chromium xvfb-run -a pnpm run test`. A single suite: copy `e2e/shim/e2e-fake-nano.content.ts` to `src/entrypoints/`, `pnpm build`, `xvfb-run -a node e2e/tests/<suite>.mjs`, then delete the shim copy and rebuild. Kill stale node/chromium if port 4173 is busy.
 
@@ -126,10 +132,10 @@ Proposed Serena memory edit (apply to `web_prompts` once PR #10 merges): "Load f
 | T-6.1.4 | Save flow tests | test | ⇉ | VERIFIED | mvp/T-6.1.4-save-flow-tests | mvp/T-6.1.3-first-save-notice | #39 (owner-built; loop 15 verifier PASS, low test gaps in F-19) |
 | T-6.2.1 | Edit push from the extension | feat |  | VERIFIED | mvp/T-6.2.1-edit-push | mvp/T-6.3.4-offline-save | #42 (loop 16 fresh verifier PASS at 3f15356 + 010deec; box 3 inline display verified in #43) |
 | T-6.2.2 | Edit UI in the picker | feat |  | VERIFIED | mvp/T-6.2.2-picker-edit | mvp/T-6.2.1-edit-push | #43 (loop 16: verifier at 7e1f84d met all boxes; medium PATCH-404 fix e8264aa re-verified PASS; low visible "Deleting…" carried into the #44 fix); real-site look NEEDS-MANUAL |
-| T-6.2.3 | Edit sync tests | test | ⇉ | PENDING | | | |
+| T-6.2.3 | Edit sync tests | test | ⇉ | NEEDS-SUPABASE | mvp/T-6.2.3-edit-sync-tests | mvp/T-6.2.2-picker-edit | #45 (loop 17: real-backend web-link journey extended; prettier + node --check + CI green; journey not run, F-1) |
 | T-6.3.1 | Conflict detection decision | decision |  | BLOCKED-DECISION | | | decisions/T-6.3.1.md |
 | T-6.3.2 | Conflict refusal & "updated elsewhere" UI | feat |  | PENDING | | | |
-| T-6.3.3 | Network error retry states | feat |  | NEEDS-REVIEW | mvp/T-6.3.3-retry-states | mvp/T-6.2.2-picker-edit | #44 (e750703: unit 52/52, E2E 126/126, CI green); loop 16 verifier: 1 medium (unmapped 4xx such as 409 shows "couldn't reach" + Retry loop) + 4 low; fix agent running |
+| T-6.3.3 | Network error retry states | feat |  | NEEDS-REVIEW | mvp/T-6.3.3-retry-states | mvp/T-6.2.2-picker-edit | #44 (e750703: unit 52/52, E2E 126/126, CI green); loop 16 verifier: 1 medium + 4 low, fixed in abe34a0; loop 17 re-verify stopped on a rate limit, still pending |
 | T-6.3.4 | Offline save disabled state | feat | ⇉ | VERIFIED | mvp/T-6.3.4-offline-save | mvp/T-6.1.2-save-race | #41 (loop 15 fresh verifier PASS incl. keyboard/toggle probes; also T-5.2.4 box 2) |
 | T-6.3.5 | Conflict & error tests | test | ⇉ | PENDING | | | |
 | T-7.1.1 | Journey A regression pass | qa |  | PENDING | mvp/T-7.1.1-release-anchor-editor | main | F-10 fix #27 VERIFIED loop 9 (5715553); the pass itself waits for all epics |
@@ -166,3 +172,9 @@ Proposed Serena memory edit (apply to `web_prompts` once PR #10 merges): "Load f
   - Built three stacked drafts: #40 (F-17 fix + unsynced `fetchedAt: 0`; new checks fail without the fix), #41 (T-6.3.4 offline save disabled, save-prompt 21/21), #42 (T-6.2.1 edit push via worker PATCH relay + `replaceCachedPrompt`; unit 44/44, E2E 96/96).
   - Evidence comment posted on #37. A fresh verifier on #40–#42 was dispatched (result below).
   - Second verifier: #40 PASS, #41 PASS (T-6.1.2, T-6.1.3, T-6.3.4 → VERIFIED; boxes ticked, plus T-5.2.4 box 2). #42 had 1 medium and 2 low findings, fixed in 3f15356 (unit 46/46, E2E 96/96) and left NEEDS-REVIEW. CI green on #40, #41 and #42 (e315cb5). Evidence comments posted on #37, #40, #41 and #42.
+- 2026-11-28 loop 16 (cloud) — Recorded in the task table only: #42 verified, #43 (T-6.2.2) built and verified, #44 (T-6.3.3) built. The verifier on #44 found 1 medium and 4 low, fixed in abe34a0.
+- 2026-11-28 loop 17 (cloud) — No owner activity: all decision files are still blank and `main` is unchanged (abf75d2). Supabase is still unreachable (000, F-1).
+  - Dispatched a fresh verifier on #44 at abe34a0. It stopped on a usage rate limit before reporting, so T-6.3.3 stays NEEDS-REVIEW.
+  - Built T-6.2.3 as draft #45 (base #43). It extends the real-backend `e2e/web-link/auth-link.mjs` journey: dashboard create → refresh → picker edit visible on the dashboard → dashboard edit visible in the picker after refresh → picker delete, with a cache-vs-`GET /api/prompts/:id` agreement check after each step. Prettier and `node --check` pass and CI is green; the journey itself was not run (F-1), so T-6.2.3 is NEEDS-SUPABASE.
+  - F-19 scoped (see Next loop). No plan boxes ticked.
+  - A worker restart cost about 3h of wall time; the loop ran over budget.
