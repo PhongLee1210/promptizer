@@ -344,6 +344,38 @@ await runCase("save-prompt", async (page, check, browser) => {
   await rail.click();
   await new Promise((r) => setTimeout(r, 200));
   await (await page.waitForSelector("aria/Save prompt", { timeout: 5000 })).click();
+  const rejectedTitleInput = await page.waitForSelector('aria/Prompt title[role="textbox"]', { timeout: 5000 });
+  ({ client, requests } = await mockSavePromptApi(browser, () => ({
+    status: 422,
+    body: {
+      code: "validation_failed",
+      message: "Please fix the highlighted fields.",
+      fields: { title: "Title must be 200 characters or fewer." },
+    },
+  })));
+  await (await page.waitForSelector('aria/Save prompt[role="button"]', { timeout: 5000 })).click();
+  await page.waitForFunction(
+    (input) => input.getAttribute("aria-invalid") === "true",
+    { timeout: 5000 },
+    rejectedTitleInput,
+  );
+  const afterRejection = await rejectedTitleInput.evaluate((input) => ({
+    error: input.getRootNode().getElementById(input.getAttribute("aria-describedby") ?? "")?.textContent,
+    focused: input.getRootNode().activeElement === input,
+    open: input.isConnected && input.offsetParent !== null,
+  }));
+  check(
+    "a server validation error on save shows the server's title message inline and keeps the step open",
+    afterRejection.error === "Title must be 200 characters or fewer." && afterRejection.focused && afterRejection.open,
+    JSON.stringify(afterRejection),
+  );
+  await client.detach();
+  await page.keyboard.press("Escape");
+  await new Promise((r) => setTimeout(r, 300));
+
+  await rail.click();
+  await new Promise((r) => setTimeout(r, 200));
+  await (await page.waitForSelector("aria/Save prompt", { timeout: 5000 })).click();
   await page.waitForSelector('aria/Prompt title[role="textbox"]', { timeout: 5000 });
   ({ client, requests } = await mockSavePromptApi(browser, () => ({
     status: 401,

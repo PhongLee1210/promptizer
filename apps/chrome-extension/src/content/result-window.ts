@@ -20,7 +20,8 @@ import {
 } from "./present-result";
 import type { WriteFailureNotice, WriteFailureRecovery } from "./present-result";
 
-export type SaveOutcome = { ok: true; showFirstSaveNotice: boolean } | ({ ok: false } & WriteFailureNotice);
+export type SaveOutcome =
+  { ok: true; showFirstSaveNotice: boolean } | ({ ok: false; titleError?: string } & WriteFailureNotice);
 
 export interface ResultWindowCallbacks {
   onStep: (direction: -1 | 1) => void;
@@ -41,6 +42,7 @@ export interface ResultWindowCallbacks {
 
 const SKELETON_LINE_WIDTHS = ["92%", "78%", "54%"] as const;
 const SAVE_CONFIRM_FLASH_MS = 900;
+const SAVE_ERROR_ID = "pz-save-error";
 const TITLE_PREFILL_MAX_LENGTH = 80;
 
 function prefillTitle(draft: string): string {
@@ -496,6 +498,7 @@ export class ResultWindow {
     titleInput.style.color = "inherit";
     body.append(titleInput);
     const errorLine = document.createElement("p");
+    errorLine.id = SAVE_ERROR_ID;
     errorLine.className = "pz-win__body--error";
     errorLine.setAttribute("role", "alert");
     errorLine.style.margin = "8px 0 0";
@@ -533,6 +536,8 @@ export class ResultWindow {
         return;
       }
       errorLine.textContent = "";
+      titleInput.removeAttribute("aria-invalid");
+      titleInput.removeAttribute("aria-describedby");
       this.saveInFlight = true;
       saveButton.disabled = true;
       cancelButton.disabled = true;
@@ -569,6 +574,10 @@ export class ResultWindow {
       }
       saveBlocked = outcome.recovery === "blocked";
       errorLine.textContent = outcome.message;
+      if (outcome.titleError !== undefined) {
+        titleInput.setAttribute("aria-invalid", "true");
+        titleInput.setAttribute("aria-describedby", SAVE_ERROR_ID);
+      }
       const buttonToFocus = settleButtonsAfterFailedWrite(outcome.recovery, {
         action: saveButton,
         cancel: cancelButton,
