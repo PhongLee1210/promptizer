@@ -126,6 +126,16 @@ await runCase("save-prompt", async (page, check, browser) => {
   await page.keyboard.press("Escape");
   await new Promise((r) => setTimeout(r, 300));
   check("cancel sends nothing to the server", requests.length === 0);
+  await rail.click();
+  await new Promise((r) => setTimeout(r, 200));
+  await (await page.waitForSelector("aria/Save prompt", { timeout: 5000 })).click();
+  await (await page.waitForSelector('aria/Cancel[role="button"]', { timeout: 5000 })).click();
+  await new Promise((r) => setTimeout(r, 300));
+  check(
+    "the Cancel button closes the step and sends nothing",
+    requests.length === 0 && (await page.$('aria/Prompt title[role="textbox"]')) === null,
+    String(requests.length),
+  );
   await client.send("Fetch.disable");
   await client.detach();
 
@@ -233,7 +243,8 @@ await runCase("save-prompt", async (page, check, browser) => {
       updatedAt: "",
     },
   })));
-  await (await page.waitForSelector('aria/Save prompt[role="button"]', { timeout: 5000 })).click();
+  const laterSaveButton = await page.waitForSelector('aria/Save prompt[role="button"]', { timeout: 5000 });
+  await laterSaveButton.click();
   await new Promise((r) => setTimeout(r, 300));
   const sentBody = requests[0] ? JSON.parse(requests[0].body) : undefined;
   check(
@@ -241,6 +252,12 @@ await runCase("save-prompt", async (page, check, browser) => {
     sentBody?.text === ORIGINAL_PROMPT,
     sentBody?.text,
   );
+  const noticeAgain = await laterSaveButton.evaluate((btn) =>
+    [...(btn.closest(".pz-win")?.querySelectorAll('[role="status"]') ?? [])].some((node) =>
+      node.textContent?.includes("Stored in your Promptizer account"),
+    ),
+  );
+  check("the account-storage notice never shows again after the first save", !noticeAgain);
   await client.detach();
   await new Promise((r) => setTimeout(r, 1200));
 
@@ -415,9 +432,25 @@ await runCase("save-prompt", async (page, check, browser) => {
   await (await page.waitForSelector("aria/Save prompt", { timeout: 5000 })).click();
   await page.waitForSelector('aria/Prompt title[role="textbox"]', { timeout: 5000 });
   const held = await holdSavePromptApi(browser);
-  await (await page.waitForSelector('aria/Save prompt[role="button"]', { timeout: 5000 })).click();
+  const heldSaveButton = await page.waitForSelector('aria/Save prompt[role="button"]', { timeout: 5000 });
+  await heldSaveButton.click();
   await held.paused;
+  check(
+    "the save step's top-bar Close is disabled while the save is in flight",
+    await heldSaveButton.evaluate((btn) => btn.closest(".pz-win")?.querySelector('[aria-label="Close"]')?.disabled),
+  );
+  await page.keyboard.press("Escape");
+  await new Promise((r) => setTimeout(r, 200));
+  check(
+    "Escape does not close the save step while the save is in flight",
+    await heldSaveButton.evaluate((btn) => btn.isConnected && btn.offsetParent !== null),
+  );
   await setStoredSession(browser, null);
+  await new Promise((r) => setTimeout(r, 300));
+  check(
+    "signing out mid-save does not reset the step into a second clickable Save",
+    await heldSaveButton.evaluate((btn) => btn.isConnected && btn.disabled),
+  );
   await browser.newPage().then(async (extensionPage) => {
     await extensionPage.goto(`chrome-extension://${extensionId()}/popup.html`);
     await extensionPage.evaluate(

@@ -300,6 +300,9 @@ export class ResultWindow {
   private busyBody: HTMLElement | null = null;
   private preparingBar: HTMLElement | null = null;
   private applySaveAvailability: ((online: boolean) => void) | null = null;
+  private renderedView: ChipState["view"] | null = null;
+  private renderCount = 0;
+  private saveInFlight = false;
 
   constructor(private readonly callbacks: ResultWindowCallbacks) {
     this.element = document.createElement("div");
@@ -330,6 +333,12 @@ export class ResultWindow {
     ) {
       return;
     }
+    if (state.view.kind === "saving" && state.view === this.renderedView) {
+      return;
+    }
+    this.renderedView = state.view;
+    this.renderCount += 1;
+    this.saveInFlight = false;
     this.preparingBar = null;
     this.applySaveAvailability = null;
     const open =
@@ -466,7 +475,8 @@ export class ResultWindow {
     title.textContent = "Save prompt";
     const trailing = document.createElement("span");
     trailing.className = "pz-win__trailing";
-    trailing.append(button("close", null, "Close", this.callbacks.onSaveCancel, "muted"));
+    const closeButton = button("close", null, "Close", this.callbacks.onSaveCancel, "muted");
+    trailing.append(closeButton);
     this.topBar.append(document.createElement("span"), title, trailing);
 
     const body = document.createElement("div");
@@ -503,12 +513,12 @@ export class ResultWindow {
     const saveButton = button("check", null, "Save prompt", () => void handleSave(), "primary");
     this.bottomBar.append(cancelButton, saveButton);
 
+    const renderOfThisStep = this.renderCount;
     let saveSettled = false;
-    let saveInFlight = false;
     let saveBlocked = false;
     const applyAvailability = (online: boolean): void => {
       offlineNote.hidden = online;
-      if (!saveInFlight && !saveSettled && !saveBlocked) {
+      if (!this.saveInFlight && !saveSettled && !saveBlocked) {
         saveButton.disabled = !online;
       }
       if (online && errorLine.textContent === OFFLINE_SAVE_MESSAGE) {
@@ -519,15 +529,20 @@ export class ResultWindow {
     applyAvailability(navigator.onLine);
 
     const handleSave = async (): Promise<void> => {
-      if (saveInFlight || saveSettled || saveBlocked) {
+      if (this.saveInFlight || saveSettled || saveBlocked) {
         return;
       }
       errorLine.textContent = "";
-      saveInFlight = true;
+      this.saveInFlight = true;
       saveButton.disabled = true;
       cancelButton.disabled = true;
+      closeButton.disabled = true;
       const outcome = await this.callbacks.onSaveConfirm(titleInput.value.trim() || "Untitled prompt");
-      saveInFlight = false;
+      if (this.renderCount !== renderOfThisStep) {
+        return;
+      }
+      this.saveInFlight = false;
+      closeButton.disabled = false;
       if (outcome.ok) {
         saveSettled = true;
         saveButton.innerHTML = "";
@@ -545,7 +560,11 @@ export class ResultWindow {
           errorLine.textContent = "Stored in your Promptizer account.";
           return;
         }
-        window.setTimeout(() => this.callbacks.onSaveCancel(), SAVE_CONFIRM_FLASH_MS);
+        window.setTimeout(() => {
+          if (this.renderCount === renderOfThisStep) {
+            this.callbacks.onSaveCancel();
+          }
+        }, SAVE_CONFIRM_FLASH_MS);
         return;
       }
       saveBlocked = outcome.recovery === "blocked";
@@ -561,6 +580,10 @@ export class ResultWindow {
     };
 
     window.setTimeout(() => titleInput.focus(), 0);
+  }
+
+  isSaveInFlight(): boolean {
+    return this.saveInFlight;
   }
 
   syncSaveAvailability(online: boolean): void {

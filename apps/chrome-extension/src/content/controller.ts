@@ -197,6 +197,9 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
       dispatch({ type: "group-toggled", group: state.view.openGroup });
       return;
     }
+    if (state.view.kind === "saving" && resultWindow.isSaveInFlight()) {
+      return;
+    }
     if (state.view.kind === "loading" || state.view.kind === "preparing") {
       generation += 1;
       dispatch({ type: "run-cancelled" });
