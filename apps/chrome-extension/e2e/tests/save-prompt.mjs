@@ -345,15 +345,20 @@ await runCase("save-prompt", async (page, check, browser) => {
   await new Promise((r) => setTimeout(r, 200));
   await (await page.waitForSelector("aria/Save prompt", { timeout: 5000 })).click();
   const rejectedTitleInput = await page.waitForSelector('aria/Prompt title[role="textbox"]', { timeout: 5000 });
-  ({ client, requests } = await mockSavePromptApi(browser, () => ({
-    status: 422,
-    body: {
-      code: "validation_failed",
-      message: "Please fix the highlighted fields.",
-      fields: { title: "Title must be 200 characters or fewer." },
-    },
-  })));
-  await (await page.waitForSelector('aria/Save prompt[role="button"]', { timeout: 5000 })).click();
+  ({ client, requests } = await mockSavePromptApi(browser, () =>
+    requests.length <= 1
+      ? {
+          status: 422,
+          body: {
+            code: "validation_failed",
+            message: "Please fix the highlighted fields.",
+            fields: { title: "Title must be 200 characters or fewer." },
+          },
+        }
+      : { status: 502, body: { code: "service_unavailable", message: "" } },
+  ));
+  const rejectedConfirm = await page.waitForSelector('aria/Save prompt[role="button"]', { timeout: 5000 });
+  await rejectedConfirm.click();
   await page.waitForFunction(
     (input) => input.getAttribute("aria-invalid") === "true",
     { timeout: 5000 },
@@ -368,6 +373,19 @@ await runCase("save-prompt", async (page, check, browser) => {
     "a server validation error on save shows the server's title message inline and keeps the step open",
     afterRejection.error === "Title must be 200 characters or fewer." && afterRejection.focused && afterRejection.open,
     JSON.stringify(afterRejection),
+  );
+  await rejectedConfirm.click();
+  await page.waitForFunction(
+    (btn, message) => btn.closest(".pz-win")?.querySelector('[role="alert"]')?.textContent === message,
+    { timeout: 5000 },
+    rejectedConfirm,
+    UNREACHABLE_WRITE_MESSAGE,
+  );
+  check(
+    "the next save attempt clears the title's invalid state",
+    await rejectedTitleInput.evaluate(
+      (input) => !input.hasAttribute("aria-invalid") && !input.hasAttribute("aria-describedby"),
+    ),
   );
   await client.detach();
   await page.keyboard.press("Escape");
@@ -475,6 +493,18 @@ await runCase("save-prompt", async (page, check, browser) => {
   await new Promise((r) => setTimeout(r, 200));
   check(
     "Escape does not close the save step while the save is in flight",
+    await heldSaveButton.evaluate((btn) => btn.isConnected && btn.offsetParent !== null),
+  );
+  await page.mouse.click(5, 5);
+  await new Promise((r) => setTimeout(r, 200));
+  check(
+    "a click outside does not close the save step while the save is in flight",
+    await heldSaveButton.evaluate((btn) => btn.isConnected && btn.offsetParent !== null),
+  );
+  await rail.click();
+  await new Promise((r) => setTimeout(r, 200));
+  check(
+    "clicking the chip does not close the save step while the save is in flight",
     await heldSaveButton.evaluate((btn) => btn.isConnected && btn.offsetParent !== null),
   );
   await setStoredSession(browser, null);

@@ -108,7 +108,7 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     onDelete: (id) => deleteLibraryPrompt(id),
   });
   const chip = new PromptizerChip(
-    () => dispatch({ type: "chip-clicked" }),
+    () => handleChipClick(),
     () => handleEscape(),
     () => undoReplace(),
   );
@@ -185,6 +185,17 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     }
   }
 
+  function isSaveInFlight(): boolean {
+    return state.view.kind === "saving" && resultWindow.isSaveInFlight();
+  }
+
+  function handleChipClick(): void {
+    if (isSaveInFlight()) {
+      return;
+    }
+    dispatch({ type: "chip-clicked" });
+  }
+
   function handleEscape(): void {
     if (state.view.kind === "editing") {
       dispatch({ type: "edit-discarded" });
@@ -197,7 +208,7 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
       dispatch({ type: "group-toggled", group: state.view.openGroup });
       return;
     }
-    if (state.view.kind === "saving" && resultWindow.isSaveInFlight()) {
+    if (isSaveInFlight()) {
       return;
     }
     if (state.view.kind === "loading" || state.view.kind === "preparing") {
@@ -561,7 +572,7 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     if (state.view.kind === "closed" || state.view.kind === "loading" || state.view.kind === "preparing") {
       return;
     }
-    if (!chip.containsEventTarget(event)) {
+    if (!chip.containsEventTarget(event) && !isSaveInFlight()) {
       dispatch({ type: "dismissed" });
     }
   }
