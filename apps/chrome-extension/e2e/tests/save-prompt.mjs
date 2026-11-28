@@ -507,6 +507,12 @@ await runCase("save-prompt", async (page, check, browser) => {
     "clicking the chip does not close the save step while the save is in flight",
     await heldSaveButton.evaluate((btn) => btn.isConnected && btn.offsetParent !== null),
   );
+  await page.click("#composer");
+  await new Promise((r) => setTimeout(r, 200));
+  check(
+    "clicking back into the composer does not close the save step while the save is in flight",
+    await heldSaveButton.evaluate((btn) => btn.isConnected && btn.offsetParent !== null),
+  );
   await setStoredSession(browser, null);
   await new Promise((r) => setTimeout(r, 300));
   check(

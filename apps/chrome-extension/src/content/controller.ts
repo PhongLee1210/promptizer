@@ -524,7 +524,7 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     if (previous !== null && previous !== target) {
       stopObserving(previous);
     }
-    if (pendingEditor !== null) {
+    if (pendingEditor !== null || isSaveInFlight()) {
       return;
     }
     generation += 1;
