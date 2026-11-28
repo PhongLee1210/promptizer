@@ -14,6 +14,7 @@ export const NOT_CONFIGURED_MESSAGE =
 export const OFFLINE_SAVE_MESSAGE = "You're offline. Your library is read-only until you reconnect.";
 export const UNREACHABLE_WRITE_MESSAGE =
   "Couldn't reach Promptizer, so nothing changed. Check your connection and retry.";
+export const BUSY_WRITE_MESSAGE = "Promptizer is busy right now, so nothing changed. Wait a moment and retry.";
 export const SIGNED_OUT_WRITE_MESSAGE = "Your Promptizer session ended. Sign in again from the Promptizer popup.";
 export const PREPARING_TITLE = "Setting up on-device AI";
 export const PREPARING_CAPTION = "Downloading Gemini Nano. Keep Chrome open; this happens once per computer.";
@@ -41,6 +42,8 @@ export function describeWriteFailure(failure: PromptWriteFailure, online: boolea
   switch (failure.kind) {
     case "retryable":
       return { message: online ? UNREACHABLE_WRITE_MESSAGE : OFFLINE_SAVE_MESSAGE, recovery: "retry" };
+    case "busy":
+      return { message: BUSY_WRITE_MESSAGE, recovery: "retry" };
     case "unauthenticated":
       return { message: SIGNED_OUT_WRITE_MESSAGE, recovery: "blocked" };
     case "not_found":

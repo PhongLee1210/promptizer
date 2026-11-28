@@ -6,6 +6,7 @@ const FIRST_SAVE_NOTICE_KEY = "promptizer.firstSaveNoticeShown";
 const OFFLINE_SAVE_MESSAGE = "You're offline. Your library is read-only until you reconnect.";
 const UNREACHABLE_WRITE_MESSAGE = "Couldn't reach Promptizer, so nothing changed. Check your connection and retry.";
 const SIGNED_OUT_WRITE_MESSAGE = "Your Promptizer session ended. Sign in again from the Promptizer popup.";
+const BUSY_WRITE_MESSAGE = "Promptizer is busy right now, so nothing changed. Wait a moment and retry.";
 const LIBRARY_STORAGE_KEY = "promptizer.librarySnapshot";
 const STORED_SESSION = {
   accessToken: "access-token",
@@ -323,6 +324,35 @@ await runCase("save-prompt", async (page, check, browser) => {
   );
   await client.detach();
   await new Promise((r) => setTimeout(r, 1200));
+
+  await rail.click();
+  await new Promise((r) => setTimeout(r, 200));
+  await (await page.waitForSelector("aria/Save prompt", { timeout: 5000 })).click();
+  await page.waitForSelector('aria/Prompt title[role="textbox"]', { timeout: 5000 });
+  ({ client, requests } = await mockSavePromptApi(browser, () => ({
+    status: 429,
+    body: { code: "rate_limited", message: "Too many requests." },
+  })));
+  const throttledConfirm = await page.waitForSelector('aria/Save prompt[role="button"]', { timeout: 5000 });
+  await throttledConfirm.click();
+  await page.waitForFunction(
+    (btn, message) => btn.closest(".pz-win")?.querySelector('[role="alert"]')?.textContent === message,
+    { timeout: 5000 },
+    throttledConfirm,
+    BUSY_WRITE_MESSAGE,
+  );
+  const afterThrottle = await throttledConfirm.evaluate((btn) => ({
+    label: btn.getAttribute("aria-label"),
+    disabled: btn.disabled,
+  }));
+  check(
+    "a throttled save says Promptizer is busy instead of unreachable and offers Retry",
+    afterThrottle.label === "Retry save" && !afterThrottle.disabled,
+    JSON.stringify(afterThrottle),
+  );
+  await client.detach();
+  await page.keyboard.press("Escape");
+  await new Promise((r) => setTimeout(r, 300));
 
   await rail.click();
   await new Promise((r) => setTimeout(r, 200));

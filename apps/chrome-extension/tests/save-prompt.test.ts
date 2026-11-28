@@ -107,7 +107,7 @@ test("a network failure while saving is reported as retryable, distinct from una
   assert.ok(!result.ok && result.kind === "retryable");
 });
 
-test("an API 401 on save, edit or delete is unauthenticated, a 409 is rejected and a 5xx stays retryable", async () => {
+test("an API 401 on save, edit or delete is unauthenticated, a 409 is rejected, a 5xx stays retryable and 408 or 429 is busy", async () => {
   const writesAgainst = (fetchImplementation: typeof fetch) => {
     const client = createPromptClient("https://api.test", fetchImplementation);
     return [
@@ -137,12 +137,12 @@ test("an API 401 on save, edit or delete is unauthenticated, a 409 is rejected a
   const throttled = await Promise.all(writesAgainst(respondWith(429, { code: "conflict", message: "" })));
   assert.deepEqual(
     throttled.map((result) => !result.ok && result.kind),
-    ["retryable", "retryable", "retryable"],
+    ["busy", "busy", "busy"],
   );
   const timedOut = await Promise.all(writesAgainst(respondWith(408, { code: "request_timeout", message: "" })));
   assert.deepEqual(
     timedOut.map((result) => !result.ok && result.kind),
-    ["retryable", "retryable", "retryable"],
+    ["busy", "busy", "busy"],
   );
 });
 
