@@ -11,7 +11,7 @@ Driven by `/mvp-loop` (`.claude/commands/mvp-loop.md`), every 2 hours. States: R
    - `T-3.0.1.md` and `T-3.1.1.md` are still blank, though the owner's PRs treat both as A.
 2. **Review.** #44 (T-6.3.3) PASSED at 09a7884 in loop 16, so T-6.3.3 is VERIFIED.
 3. **T-6.2.3 (#45):** the owner runs `pnpm -C apps/chrome-extension run test:e2e:web-link` locally (needs `apps/web/.env` and Supabase). If it is green, T-6.2.3 → VERIFIED. Cloud can't run it (F-1).
-4. **Review F-19 (#46, `mvp/T-6.1.4-save-flow-gaps`, base #44, head fdc7a41).** Loop 16 built it. Unit 53/53, E2E 135/135 after merging 09a7884.
+4. **Review F-19 (#46, `mvp/T-6.1.4-save-flow-gaps`, base #44, head fdc7a41; CI green).** First merge #44's test-only 0a6ff58 into it (both touch `e2e/tests/prompt-picker.mjs`). Loop 16 built it. Unit 53/53, E2E 135/135 after merging 09a7884.
    - Two product fixes: a save that lands after Close no longer closes or confirms a reopened window; a 422 shows `fields.title` inline with `aria-invalid`.
    - Plus checks for Cancel, the notice never showing again, and the flag wipe on sign-out.
    - Close stays enabled while a save is in flight (consistent with the picker), not disabled as loop 17 scoped it. Fresh-verify; on PASS close F-19.
@@ -131,7 +131,7 @@ Proposed Serena memory edit (apply to `web_prompts` once PR #10 merges): "Load f
 | T-6.2.3 | Edit sync tests | test | ⇉ | NEEDS-SUPABASE | mvp/T-6.2.3-edit-sync-tests | mvp/T-6.2.2-picker-edit | #45 (loop 17: real-backend web-link journey extended; prettier + node --check + CI green; another session added picker-list waits in 837c5aa, CI green; journey not run, F-1) |
 | T-6.3.1 | Conflict detection decision | decision |  | BLOCKED-DECISION | | | decisions/T-6.3.1.md |
 | T-6.3.2 | Conflict refusal & "updated elsewhere" UI | feat |  | PENDING | | | |
-| T-6.3.3 | Network error retry states | feat |  | VERIFIED | mvp/T-6.3.3-retry-states | mvp/T-6.2.2-picker-edit | #44 (loop 16: three verifier rounds; fixes abe34a0 + 09a7884; final PASS at 09a7884, E2E 129/129 ×2 + prompt-picker 54/54 ×3, CI green). Low: no E2E check of the "Saved" aria-label after a retry |
+| T-6.3.3 | Network error retry states | feat |  | VERIFIED | mvp/T-6.3.3-retry-states | mvp/T-6.2.2-picker-edit | #44 (loop 16: three verifier rounds; fixes abe34a0 + 09a7884; final PASS at 09a7884, E2E 129/129 ×2 + prompt-picker 54/54 ×3, CI green). Low: no E2E check of the "Saved" aria-label after a retry. Another session then pushed test-only 0a6ff58 (picker click retries, 408 unit check; CI green); product code unchanged since the verified 09a7884 |
 | T-6.3.4 | Offline save disabled state | feat | ⇉ | VERIFIED | mvp/T-6.3.4-offline-save | mvp/T-6.1.2-save-race | #41 (loop 15 fresh verifier PASS incl. keyboard/toggle probes; also T-5.2.4 box 2) |
 | T-6.3.5 | Conflict & error tests | test | ⇉ | PENDING | | | |
 | T-7.1.1 | Journey A regression pass | qa |  | PENDING | mvp/T-7.1.1-release-anchor-editor | main | F-10 fix #27 VERIFIED loop 9 (5715553); the pass itself waits for all epics |
