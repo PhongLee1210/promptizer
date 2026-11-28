@@ -9,7 +9,7 @@ Driven by `/mvp-loop` (`.claude/commands/mvp-loop.md`), every 2 hours. States: R
    - `decisions/T-6.1.2.md`: the owner built option A in #37. Write `APPROVED: A` so the file matches.
    - `decisions/T-2.4.3-token-reach.md`: also covers F-18.
    - `T-3.0.1.md` and `T-3.1.1.md` are still blank, though the owner's PRs treat both as A.
-2. **Review.** Fresh-verify #44 at 09a7884 (T-6.3.3). Loop 16's second verifier passed the product fixes in abe34a0; 09a7884 then fixed flaky checks, the Retry offered after an unreadable 2xx reply, and 429/408 being blocked. Loop 17's verifier stopped on a rate limit before it reported. On PASS, T-6.3.3 → VERIFIED and tick its boxes.
+2. **Review.** #44 (T-6.3.3) PASSED at 09a7884 in loop 16, so T-6.3.3 is VERIFIED.
 3. **T-6.2.3 (#45):** the owner runs `pnpm -C apps/chrome-extension run test:e2e:web-link` locally (needs `apps/web/.env` and Supabase). If it is green, T-6.2.3 → VERIFIED. Cloud can't run it (F-1).
 4. **Review F-19 (#46, `mvp/T-6.1.4-save-flow-gaps`, base #44, head fdc7a41).** Loop 16 built it. Unit 53/53, E2E 135/135 after merging 09a7884.
    - Two product fixes: a save that lands after Close no longer closes or confirms a reopened window; a 422 shows `fields.title` inline with `aria-invalid`.
@@ -131,7 +131,7 @@ Proposed Serena memory edit (apply to `web_prompts` once PR #10 merges): "Load f
 | T-6.2.3 | Edit sync tests | test | ⇉ | NEEDS-SUPABASE | mvp/T-6.2.3-edit-sync-tests | mvp/T-6.2.2-picker-edit | #45 (loop 17: real-backend web-link journey extended; prettier + node --check + CI green; another session added picker-list waits in 837c5aa, CI green; journey not run, F-1) |
 | T-6.3.1 | Conflict detection decision | decision |  | BLOCKED-DECISION | | | decisions/T-6.3.1.md |
 | T-6.3.2 | Conflict refusal & "updated elsewhere" UI | feat |  | PENDING | | | |
-| T-6.3.3 | Network error retry states | feat |  | NEEDS-REVIEW | mvp/T-6.3.3-retry-states | mvp/T-6.2.2-picker-edit | #44. Loop 16: verifier 1 at e750703 → 1 medium (unmapped 4xx such as 409 showed "couldn't reach" + Retry loop) + 4 low, fixed in abe34a0 (new `rejected` kind). Verifier 2 at abe34a0: product fixes PASS; flaky 409/held-DELETE E2E checks, unreadable 2xx save reply offered Retry (duplicate risk), 429/408 blocked; fixed in 09a7884 (unit 53/53, E2E 129/129 twice). 09a7884 needs a fresh look |
+| T-6.3.3 | Network error retry states | feat |  | VERIFIED | mvp/T-6.3.3-retry-states | mvp/T-6.2.2-picker-edit | #44 (loop 16: three verifier rounds; fixes abe34a0 + 09a7884; final PASS at 09a7884, E2E 129/129 ×2 + prompt-picker 54/54 ×3, CI green). Low: no E2E check of the "Saved" aria-label after a retry |
 | T-6.3.4 | Offline save disabled state | feat | ⇉ | VERIFIED | mvp/T-6.3.4-offline-save | mvp/T-6.1.2-save-race | #41 (loop 15 fresh verifier PASS incl. keyboard/toggle probes; also T-5.2.4 box 2) |
 | T-6.3.5 | Conflict & error tests | test | ⇉ | PENDING | | | |
 | T-7.1.1 | Journey A regression pass | qa |  | PENDING | mvp/T-7.1.1-release-anchor-editor | main | F-10 fix #27 VERIFIED loop 9 (5715553); the pass itself waits for all epics |
@@ -173,6 +173,7 @@ Proposed Serena memory edit (apply to `web_prompts` once PR #10 merges): "Load f
   - Built T-6.2.2 as #43 (edit/delete in the picker + inline server validation errors; unit 51/51, E2E 112/112). Verifier: all boxes met, 11 race probes; 1 medium (PATCH 404 left the prompt cached with Save enabled) fixed in e8264aa, re-verified PASS. T-6.2.2 → VERIFIED, boxes ticked, evidence comment.
   - Built T-6.3.3 as #44 (merged #43's fix in; auto mode refused the force-push after a rebase). Verifier 1: 1 medium (unmapped 4xx → "couldn't reach" + Retry loop) + 4 low → abe34a0. Verifier 2: product fixes PASS; flaky checks, unreadable 2xx save reply offering Retry (duplicate risk), 429/408 blocked → 09a7884 (unit 53/53, E2E 129/129 twice, CI green). The third verifier stopped on the usage limit and was resumed after the reset (result below).
   - Built F-19 as #46 (base #44; two real product bugs fixed, see Open findings).
+  - Resumed third verifier after the limit reset: #44 PASS at 09a7884 → T-6.3.3 VERIFIED, boxes ticked, evidence comment. #46 left NEEDS-REVIEW.
 - 2026-11-28 loop 17 (cloud) — No owner activity: all decision files are still blank and `main` is unchanged (abf75d2). Supabase is still unreachable (000, F-1).
   - Dispatched a fresh verifier on #44 at abe34a0 (loop 16 later pushed 09a7884). It stopped on a usage rate limit before reporting, so T-6.3.3 stays NEEDS-REVIEW.
   - Built T-6.2.3 as draft #45 (base #43). It extends the real-backend `e2e/web-link/auth-link.mjs` journey: dashboard create → refresh → picker edit visible on the dashboard → dashboard edit visible in the picker after refresh → picker delete, with a cache-vs-`GET /api/prompts/:id` agreement check after each step. Prettier and `node --check` pass and CI is green; the journey itself was not run (F-1), so T-6.2.3 is NEEDS-SUPABASE.
