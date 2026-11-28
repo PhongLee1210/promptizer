@@ -41,6 +41,22 @@ const FULL_LIBRARY = storedLibrary(
   [{ ...WORK_PACK, promptCount: 2 }],
 );
 
+const CLICK_ATTEMPTS = 3;
+
+async function clickWhenAttached(page, selector) {
+  for (let attempt = 1; ; attempt += 1) {
+    const target = await page.waitForSelector(selector, { timeout: 5000 });
+    try {
+      await target.click();
+      return;
+    } catch (error) {
+      if (attempt >= CLICK_ATTEMPTS || !String(error?.message).includes("detached")) {
+        throw error;
+      }
+    }
+  }
+}
+
 async function writeStorage(browser, entries) {
   const extensionPage = await browser.newPage();
   await extensionPage.goto(`chrome-extension://${extensionId()}/popup.html`);
@@ -70,9 +86,9 @@ async function focusedLabel(handle) {
 async function openPicker(page, editorSelector = "#composer") {
   await page.click(editorSelector);
   await new Promise((resolve) => setTimeout(resolve, 200));
-  await (await page.waitForSelector("aria/Promptizer actions", { timeout: 5000 })).click();
+  await clickWhenAttached(page, "aria/Promptizer actions");
   await new Promise((resolve) => setTimeout(resolve, 200));
-  await (await page.waitForSelector("aria/My Prompts", { timeout: 5000 })).click();
+  await clickWhenAttached(page, "aria/My Prompts");
   return page.waitForSelector("aria/Search prompts", { timeout: 5000 });
 }
 
@@ -194,7 +210,7 @@ await runCase("prompt-picker", async (page, check, browser) => {
   check("Replace writes the picked prompt into the composer", (await composerText()) === "Bug triage text");
 
   await pickBySearch(page, "weekly");
-  await (await page.waitForSelector("aria/Close")).click();
+  await clickWhenAttached(page, "aria/Close");
   await new Promise((resolve) => setTimeout(resolve, 200));
   check("dismissing the preview leaves the composer untouched", (await composerText()) === "Bug triage text");
 
@@ -208,7 +224,7 @@ await runCase("prompt-picker", async (page, check, browser) => {
   await openPicker(textareaPage, "#plain-textarea");
   await textareaPage.keyboard.type("standup");
   await textareaPage.keyboard.press("Enter");
-  await (await textareaPage.waitForSelector("aria/Replace text", { timeout: 5000 })).click();
+  await clickWhenAttached(textareaPage, "aria/Replace text");
   await new Promise((resolve) => setTimeout(resolve, 200));
   check(
     "insert also works in a plain textarea",
@@ -217,24 +233,24 @@ await runCase("prompt-picker", async (page, check, browser) => {
   await textareaPage.close();
 
   await page.click("#composer");
-  await (await page.waitForSelector("aria/Promptizer actions")).click();
-  await (await page.waitForSelector("aria/Recent results", { timeout: 5000 })).click();
+  await clickWhenAttached(page, "aria/Promptizer actions");
+  await clickWhenAttached(page, "aria/Recent results");
   const historyBeforePick = await historyTotal(page);
-  await (await page.waitForSelector("aria/Close")).click();
+  await clickWhenAttached(page, "aria/Close");
   await new Promise((resolve) => setTimeout(resolve, 200));
 
   await page.$eval("#composer", (composer) => {
     composer.innerText = "";
   });
   await page.type("#composer", "slow request");
-  await (await page.waitForSelector("aria/Promptizer actions")).click();
+  await clickWhenAttached(page, "aria/Promptizer actions");
   await new Promise((resolve) => setTimeout(resolve, 200));
-  await (await page.waitForSelector("aria/Fix grammar", { timeout: 5000 })).click();
-  await (await page.waitForSelector("aria/Promptizer actions")).click();
+  await clickWhenAttached(page, "aria/Fix grammar");
+  await clickWhenAttached(page, "aria/Promptizer actions");
   await new Promise((resolve) => setTimeout(resolve, 200));
-  await (await page.waitForSelector("aria/Promptizer actions")).click();
+  await clickWhenAttached(page, "aria/Promptizer actions");
   await new Promise((resolve) => setTimeout(resolve, 200));
-  await (await page.waitForSelector("aria/My Prompts", { timeout: 5000 })).click();
+  await clickWhenAttached(page, "aria/My Prompts");
   await page.waitForSelector("aria/Search prompts", { timeout: 5000 });
   await page.keyboard.type("bug");
   const bugRow = await page.waitForSelector("aria/Bug triage");
@@ -253,7 +269,7 @@ await runCase("prompt-picker", async (page, check, browser) => {
     historyAfterPick === historyBeforePick + 1,
     `${historyBeforePick} -> ${historyAfterPick}`,
   );
-  await (await page.waitForSelector("aria/Close")).click();
+  await clickWhenAttached(page, "aria/Close");
   await new Promise((resolve) => setTimeout(resolve, 200));
 
   const offlineMessage = "You're offline. Showing your last synced library.";
@@ -270,7 +286,7 @@ await runCase("prompt-picker", async (page, check, browser) => {
   await page.setOfflineMode(true);
   await page.keyboard.type("weekly");
   await page.keyboard.press("Enter");
-  await (await page.waitForSelector("aria/Replace text", { timeout: 5000 })).click();
+  await clickWhenAttached(page, "aria/Replace text");
   await new Promise((resolve) => setTimeout(resolve, 200));
   check("offline, a picked prompt still inserts", (await composerText()) === "Weekly report text");
   await page.setOfflineMode(false);
@@ -303,7 +319,7 @@ await runCase("prompt-picker", async (page, check, browser) => {
   await page.bringToFront();
   let pickerSearch = await openPicker(page);
   await page.keyboard.type("weekly");
-  await (await page.waitForSelector('aria/Edit selected prompt[role="button"]')).click();
+  await clickWhenAttached(page, 'aria/Edit selected prompt[role="button"]');
   let titleField = await page.waitForSelector('aria/Prompt title[role="textbox"]', { timeout: 5000 });
   check(
     "Edit opens the selected prompt with its title focused and its text editable",
@@ -319,16 +335,16 @@ await runCase("prompt-picker", async (page, check, browser) => {
     (await focusedLabel(pickerSearch)) === "Search prompts" &&
       (await activeOptionLabel(pickerSearch)) === "Weekly report",
   );
-  await (await page.waitForSelector('aria/Edit selected prompt[role="button"]')).click();
+  await clickWhenAttached(page, 'aria/Edit selected prompt[role="button"]');
   await page.waitForSelector('aria/Prompt title[role="textbox"]', { timeout: 5000 });
-  await (await page.waitForSelector('aria/Cancel edit[role="button"]')).click();
+  await clickWhenAttached(page, 'aria/Cancel edit[role="button"]');
   check("cancelling an edit sends nothing to the server", api.requests.length === 0, String(api.requests.length));
 
-  await (await page.waitForSelector('aria/Edit selected prompt[role="button"]')).click();
+  await clickWhenAttached(page, 'aria/Edit selected prompt[role="button"]');
   titleField = await page.waitForSelector('aria/Prompt title[role="textbox"]', { timeout: 5000 });
   await titleField.evaluate((input) => input.select());
   await page.keyboard.type("Weekly summary");
-  await (await page.waitForSelector('aria/Save changes[role="button"]')).click();
+  await clickWhenAttached(page, 'aria/Save changes[role="button"]');
   check(
     "saving an edit lists the server-confirmed prompt in the picker",
     (await isShown(page, "Weekly summary (server)", 5000)) && !(await isShown(page, "Weekly report", 300)),
@@ -347,12 +363,12 @@ await runCase("prompt-picker", async (page, check, browser) => {
     editedCache?.prompts?.find((prompt) => prompt.id === "prompt-1")?.title === "Weekly summary (server)",
   );
 
-  await (await page.waitForSelector('aria/Edit selected prompt[role="button"]')).click();
+  await clickWhenAttached(page, 'aria/Edit selected prompt[role="button"]');
   await page.waitForSelector('aria/Prompt title[role="textbox"]', { timeout: 5000 });
   const textField = await page.waitForSelector('aria/Prompt text[role="textbox"]');
   await textField.evaluate((area) => area.select());
   await textField.type("rejected draft");
-  await (await page.waitForSelector('aria/Save changes[role="button"]')).click();
+  await clickWhenAttached(page, 'aria/Save changes[role="button"]');
   await page.waitForFunction((area) => area.getAttribute("aria-invalid") === "true", { timeout: 5000 }, textField);
   check(
     "a server validation error shows inline next to the text field",
@@ -367,7 +383,7 @@ await runCase("prompt-picker", async (page, check, browser) => {
   check("the rejected text never reaches the picker", await isShown(page, "Weekly summary (server)"));
 
   const requestsBeforeDelete = api.requests.length;
-  await (await page.waitForSelector('aria/Delete selected prompt[role="button"]')).click();
+  await clickWhenAttached(page, 'aria/Delete selected prompt[role="button"]');
   const cancelDelete = await page.waitForSelector('aria/Cancel[role="button"]', { timeout: 5000 });
   check(
     "Delete asks for confirmation with the dashboard's wording before sending anything",
@@ -381,8 +397,8 @@ await runCase("prompt-picker", async (page, check, browser) => {
     "cancelling the confirmation keeps the prompt and sends nothing",
     (await isShown(page, "Weekly summary (server)")) && api.requests.length === requestsBeforeDelete,
   );
-  await (await page.waitForSelector('aria/Delete selected prompt[role="button"]')).click();
-  await (await page.waitForSelector('aria/Delete prompt[role="button"]', { timeout: 5000 })).click();
+  await clickWhenAttached(page, 'aria/Delete selected prompt[role="button"]');
+  await clickWhenAttached(page, 'aria/Delete prompt[role="button"]');
   check(
     "a confirmed delete removes the prompt from the picker",
     await page
@@ -407,7 +423,7 @@ await runCase("prompt-picker", async (page, check, browser) => {
 
   await openPicker(page);
   await page.keyboard.type("standup");
-  await (await page.waitForSelector('aria/Edit selected prompt[role="button"]')).click();
+  await clickWhenAttached(page, 'aria/Edit selected prompt[role="button"]');
   await page.waitForSelector('aria/Prompt title[role="textbox"]', { timeout: 5000 });
   const goneTextField = await page.waitForSelector('aria/Prompt text[role="textbox"]');
   await goneTextField.evaluate((area) => area.select());
@@ -434,7 +450,7 @@ await runCase("prompt-picker", async (page, check, browser) => {
 
   pickerSearch = await openPicker(page);
   await page.keyboard.type("bug");
-  await (await page.waitForSelector('aria/Edit selected prompt[role="button"]')).click();
+  await clickWhenAttached(page, 'aria/Edit selected prompt[role="button"]');
   const saveEdit = await page.waitForSelector('aria/Save changes[role="button"]', { timeout: 5000 });
   await page.setOfflineMode(true);
   await page.waitForFunction((saveButton) => saveButton.disabled, { timeout: 5000 }, saveEdit);
@@ -498,7 +514,7 @@ await runCase("prompt-picker", async (page, check, browser) => {
   await page.bringToFront();
   pickerSearch = await openPicker(page);
   await page.keyboard.type("standup");
-  await (await page.waitForSelector('aria/Edit selected prompt[role="button"]')).click();
+  await clickWhenAttached(page, 'aria/Edit selected prompt[role="button"]');
   titleField = await page.waitForSelector('aria/Prompt title[role="textbox"]', { timeout: 5000 });
   await titleField.evaluate((input) => input.select());
   await page.keyboard.type("Standup agenda");
@@ -538,7 +554,7 @@ await runCase("prompt-picker", async (page, check, browser) => {
   );
 
   promptServerMode = "signed-out";
-  await (await page.waitForSelector('aria/Delete selected prompt[role="button"]')).click();
+  await clickWhenAttached(page, 'aria/Delete selected prompt[role="button"]');
   const deleteButton = await page.waitForSelector('aria/Delete prompt[role="button"]', { timeout: 5000 });
   await deleteButton.click();
   await page.waitForFunction(
@@ -552,11 +568,11 @@ await runCase("prompt-picker", async (page, check, browser) => {
       !(await previewShows(page, UNREACHABLE_WRITE_MESSAGE)) &&
       !(await isShown(page, "Retry delete", 300)),
   );
-  await (await page.waitForSelector('aria/Cancel[role="button"]')).click();
+  await clickWhenAttached(page, 'aria/Cancel[role="button"]');
 
   promptServerMode = "unreachable";
   const { [LIBRARY_STORAGE_KEY]: cacheBeforeDeleteFailure } = await readStorage(browser, [LIBRARY_STORAGE_KEY]);
-  await (await page.waitForSelector('aria/Delete selected prompt[role="button"]')).click();
+  await clickWhenAttached(page, 'aria/Delete selected prompt[role="button"]');
   const retryableDelete = await page.waitForSelector('aria/Delete prompt[role="button"]', { timeout: 5000 });
   await retryableDelete.click();
   await page.waitForFunction(
@@ -595,7 +611,7 @@ await runCase("prompt-picker", async (page, check, browser) => {
   await page.keyboard.press("Escape");
   pickerSearch = await openPicker(page);
   await page.keyboard.type("bug");
-  await (await page.waitForSelector('aria/Edit selected prompt[role="button"]')).click();
+  await clickWhenAttached(page, 'aria/Edit selected prompt[role="button"]');
   titleField = await page.waitForSelector('aria/Prompt title[role="textbox"]', { timeout: 5000 });
   await titleField.evaluate((input) => input.select());
   await page.keyboard.type("Bug triage v2");
@@ -615,9 +631,9 @@ await runCase("prompt-picker", async (page, check, browser) => {
       (await titleField.evaluate((input) => input.value)) === "Bug triage v2" &&
       (await focusedLabel(titleField)) === "Cancel edit",
   );
-  await (await page.waitForSelector('aria/Cancel edit[role="button"]')).click();
+  await clickWhenAttached(page, 'aria/Cancel edit[role="button"]');
 
-  await (await page.waitForSelector('aria/Delete selected prompt[role="button"]')).click();
+  await clickWhenAttached(page, 'aria/Delete selected prompt[role="button"]');
   const conflictingDelete = await page.waitForSelector('aria/Delete prompt[role="button"]', { timeout: 5000 });
   await conflictingDelete.click();
   const isDeletingVisibly = await page
@@ -648,7 +664,7 @@ await runCase("prompt-picker", async (page, check, browser) => {
       )) &&
       cacheAfterRejectedDelete?.prompts?.some((prompt) => prompt.id === "prompt-3"),
   );
-  await (await page.waitForSelector('aria/Cancel[role="button"]')).click();
+  await clickWhenAttached(page, 'aria/Cancel[role="button"]');
   await page.keyboard.press("Escape");
   await flakyApi.client.detach();
 
@@ -665,14 +681,14 @@ await runCase("prompt-picker", async (page, check, browser) => {
     composer.innerText = "";
   });
   await page.type("#composer", "slow again");
-  await (await page.waitForSelector("aria/Promptizer actions")).click();
+  await clickWhenAttached(page, "aria/Promptizer actions");
   await new Promise((resolve) => setTimeout(resolve, 200));
-  await (await page.waitForSelector("aria/Fix grammar", { timeout: 5000 })).click();
-  await (await page.waitForSelector("aria/Promptizer actions")).click();
+  await clickWhenAttached(page, "aria/Fix grammar");
+  await clickWhenAttached(page, "aria/Promptizer actions");
   await new Promise((resolve) => setTimeout(resolve, 200));
-  await (await page.waitForSelector("aria/Promptizer actions")).click();
+  await clickWhenAttached(page, "aria/Promptizer actions");
   await new Promise((resolve) => setTimeout(resolve, 200));
-  await (await page.waitForSelector("aria/My Prompts", { timeout: 5000 })).click();
+  await clickWhenAttached(page, "aria/My Prompts");
   await new Promise((resolve) => setTimeout(resolve, 2000));
   check(
     "a late model answer cannot replace an open picker",

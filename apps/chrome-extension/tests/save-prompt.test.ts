@@ -139,6 +139,11 @@ test("an API 401 on save, edit or delete is unauthenticated, a 409 is rejected a
     throttled.map((result) => !result.ok && result.kind),
     ["retryable", "retryable", "retryable"],
   );
+  const timedOut = await Promise.all(writesAgainst(respondWith(408, { code: "request_timeout", message: "" })));
+  assert.deepEqual(
+    timedOut.map((result) => !result.ok && result.kind),
+    ["retryable", "retryable", "retryable"],
+  );
 });
 
 test("a confirmed save whose reply can't be read offers no Retry that could save it twice", async () => {
