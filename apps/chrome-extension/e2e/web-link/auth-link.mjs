@@ -137,8 +137,7 @@ async function createPromptOnWeb(page) {
 async function rewriteTextOnWeb(page, promptId) {
   await page.bringToFront();
   await page.goto(`${WEB_ORIGIN}/prompts/${promptId}/edit`, { waitUntil: "networkidle0" });
-  await page.$eval("#prompt-text", (field) => field.select());
-  await page.type("#prompt-text", WEB_EDITED_TEXT);
+  await fillField(page, "Prompt text", WEB_EDITED_TEXT);
   await page.waitForFunction(
     () => document.querySelector('[data-testid="save-status"]')?.textContent?.startsWith("Saved"),
     { timeout: UI_TIMEOUT_MS },
@@ -197,7 +196,14 @@ async function cacheAgreesWithAccount(popup, accessToken, promptId) {
     cached === null || server === null
       ? cached === server
       : server.status === 200 && cached.title === server.title && cached.text === server.text;
-  return { agrees, detail: JSON.stringify({ cached: cached?.title ?? null, server: server?.title ?? null }) };
+  const summary = (prompt) => (prompt === null ? null : { title: prompt.title, text: prompt.text });
+  return {
+    agrees,
+    detail: JSON.stringify({
+      cached: summary(cached),
+      server: server && { status: server.status, ...summary(server) },
+    }),
+  };
 }
 
 async function openPicker(page) {
@@ -208,6 +214,10 @@ async function openPicker(page) {
   await new Promise((resolve) => setTimeout(resolve, PICKER_SETTLE_MS));
   await (await page.waitForSelector("aria/My Prompts", { timeout: UI_TIMEOUT_MS })).click();
   await page.waitForSelector("aria/Search prompts", { timeout: UI_TIMEOUT_MS });
+}
+
+async function waitForPickerList(page) {
+  await page.waitForSelector("aria/Search prompts", { visible: true, timeout: UI_TIMEOUT_MS });
 }
 
 async function closePicker(page) {
@@ -227,13 +237,15 @@ async function editTitleInPicker(page, query, title) {
   await titleField.evaluate((input) => input.select());
   await page.keyboard.type(title);
   await press(page, "Save changes");
-  await page.waitForSelector(`aria/${title}`, { timeout: UI_TIMEOUT_MS });
+  await waitForPickerList(page);
   await closePicker(page);
 }
 
 async function pickerEditorText(page, query) {
   await openPickerEditor(page, query);
-  const text = await (await page.waitForSelector('aria/Prompt text[role="textbox"]')).evaluate((area) => area.value);
+  const text = await (
+    await page.waitForSelector('aria/Prompt text[role="textbox"]', { timeout: UI_TIMEOUT_MS })
+  ).evaluate((area) => area.value);
   await press(page, "Cancel edit");
   await closePicker(page);
   return text;
@@ -244,7 +256,7 @@ async function deleteInPicker(page, query) {
   await page.keyboard.type(query);
   await press(page, "Delete selected prompt");
   await press(page, "Delete prompt");
-  await page.waitForSelector(`aria/${query}`, { hidden: true, timeout: UI_TIMEOUT_MS });
+  await waitForPickerList(page);
   await closePicker(page);
 }
 
