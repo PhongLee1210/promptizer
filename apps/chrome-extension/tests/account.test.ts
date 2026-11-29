@@ -114,6 +114,33 @@ test("sign-out wipes credentials even when the server is unreachable", async () 
   assert.equal(await manager.currentUser(), undefined);
 });
 
+test("sign-out, rejected renewal and every new sign-in wipe the account's local data", async () => {
+  let wipeCount = 0;
+  const wipeAccountData = async () => {
+    wipeCount += 1;
+  };
+  const signInResponse = () => new Response(JSON.stringify(sessionExpiringAt(NOW_SECONDS + 3600)), { status: 200 });
+  const signedInManager = createSessionManager(
+    createAuthClient("https://api.test", routedFetch({ "/api/auth/sign-in": signInResponse })),
+    memoryStore(),
+    () => NOW_SECONDS * 1000,
+    wipeAccountData,
+  );
+  await signedInManager.signIn("ada@example.com", "pw");
+  assert.equal(wipeCount, 1);
+  await signedInManager.signOut();
+  assert.equal(wipeCount, 2);
+
+  const expiringManager = createSessionManager(
+    createAuthClient("https://api.test", respondWith(401, { code: "unauthenticated", message: "expired" })),
+    memoryStore(sessionExpiringAt(NOW_SECONDS + 10)),
+    () => NOW_SECONDS * 1000,
+    wipeAccountData,
+  );
+  await expiringManager.getAccessToken();
+  assert.equal(wipeCount, 3);
+});
+
 function routedFetch(routes: Record<string, () => Response>): typeof fetch {
   return async (input) => {
     const path = new URL(String(input)).pathname;
@@ -185,4 +212,118 @@ test("every request identifies itself as the extension so the server keeps cooki
   await client.signOut("access-1");
   assert.equal(seenHeaders.length, 4);
   assert.ok(seenHeaders.every((headers) => headers.get("X-Promptizer-Client") === "extension"));
+});
+
+function heldRefreshClient(renewedSession: AuthSession, signInSession: AuthSession) {
+  let releaseRefresh: () => void = () => {};
+  const refreshHeld = new Promise<void>((resolve) => {
+    releaseRefresh = resolve;
+  });
+  const client = createAuthClient(
+    "https://api.test",
+    routedFetch({
+      "/api/auth/refresh": () => new Response(JSON.stringify(renewedSession)),
+      "/api/auth/sign-in": () => new Response(JSON.stringify(signInSession)),
+      "/api/auth/sign-out": () => new Response("{}"),
+    }),
+  );
+  const heldClient = {
+    ...client,
+    refresh: async (refreshToken: string) => {
+      await refreshHeld;
+      return client.refresh(refreshToken);
+    },
+  };
+  return { client: heldClient, releaseRefresh };
+}
+
+test("a renewal that lands after sign-out does not bring the credentials back", async () => {
+  const store = memoryStore(sessionExpiringAt(NOW_SECONDS + 10));
+  const { client, releaseRefresh } = heldRefreshClient(
+    sessionExpiringAt(NOW_SECONDS + 3600, "access-2"),
+    sessionExpiringAt(NOW_SECONDS + 3600),
+  );
+  const manager = createSessionManager(client, store, () => NOW_SECONDS * 1000);
+  const tokenRequest = manager.getAccessToken();
+  await manager.signOut();
+  releaseRefresh();
+  assert.deepEqual(await tokenRequest, { ok: true, value: undefined });
+  assert.equal(store.current, undefined);
+  assert.equal(await manager.currentUser(), undefined);
+});
+
+test("a renewal for the previous account does not overwrite a newer sign-in", async () => {
+  const store = memoryStore(sessionExpiringAt(NOW_SECONDS + 10));
+  const otherAccount: AuthSession = {
+    accessToken: "access-b",
+    refreshToken: "refresh-b",
+    expiresAt: NOW_SECONDS + 3600,
+    user: { id: "user-2", email: "grace@example.com", name: "Grace" },
+  };
+  const { client, releaseRefresh } = heldRefreshClient(sessionExpiringAt(NOW_SECONDS + 3600, "access-2"), otherAccount);
+  const manager = createSessionManager(client, store, () => NOW_SECONDS * 1000);
+  const tokenRequest = manager.getAccessToken();
+  await manager.signIn("grace@example.com", "pw");
+  releaseRefresh();
+  assert.deepEqual(await tokenRequest, { ok: true, value: "access-b" });
+  assert.equal(store.current?.user.email, "grace@example.com");
+  assert.equal(store.current?.accessToken, "access-b");
+});
+
+function queuedStore(initial: AuthSession): SessionStore & { current: AuthSession | undefined } {
+  const STORAGE_ROUND_TRIP_MS = 5;
+  let queue: Promise<unknown> = Promise.resolve();
+  function enqueue<T>(operation: () => T): Promise<T> {
+    const next = queue.then(
+      () => new Promise<T>((resolve) => setTimeout(() => resolve(operation()), STORAGE_ROUND_TRIP_MS)),
+    );
+    queue = next;
+    return next;
+  }
+  const store = {
+    current: initial as AuthSession | undefined,
+    load: () => enqueue(() => store.current),
+    save: (session: AuthSession) =>
+      enqueue(() => {
+        store.current = session;
+      }),
+    clear: () =>
+      enqueue(() => {
+        store.current = undefined;
+      }),
+  };
+  return store;
+}
+
+test("a token request issued right after sign-out starts cannot renew the old session back", async () => {
+  const store = queuedStore(sessionExpiringAt(NOW_SECONDS + 10));
+  const { client, releaseRefresh } = heldRefreshClient(
+    sessionExpiringAt(NOW_SECONDS + 3600, "access-2"),
+    sessionExpiringAt(NOW_SECONDS + 3600),
+  );
+  const manager = createSessionManager(client, store, () => NOW_SECONDS * 1000);
+  const signOut = manager.signOut();
+  const tokenRequest = manager.getAccessToken();
+  await signOut;
+  releaseRefresh();
+  await tokenRequest;
+  assert.equal(store.current, undefined);
+});
+
+test("a token request issued during a sign-in cannot renew the previous account over the new one", async () => {
+  const store = queuedStore(sessionExpiringAt(NOW_SECONDS + 10));
+  const otherAccount: AuthSession = {
+    accessToken: "access-b",
+    refreshToken: "refresh-b",
+    expiresAt: NOW_SECONDS + 3600,
+    user: { id: "user-2", email: "grace@example.com", name: "Grace" },
+  };
+  const { client, releaseRefresh } = heldRefreshClient(sessionExpiringAt(NOW_SECONDS + 3600, "access-2"), otherAccount);
+  const manager = createSessionManager(client, store, () => NOW_SECONDS * 1000);
+  const signIn = manager.signIn("grace@example.com", "pw");
+  const tokenRequest = manager.getAccessToken();
+  await signIn;
+  releaseRefresh();
+  await tokenRequest;
+  assert.equal(store.current?.accessToken, "access-b");
 });
