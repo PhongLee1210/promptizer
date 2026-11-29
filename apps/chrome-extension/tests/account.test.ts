@@ -102,6 +102,23 @@ test("offline renewal keeps credentials so the user stays signed in", async () =
   assert.ok(store.current);
 });
 
+test("a throttled renewal keeps credentials and is reported as busy, not unreachable", async () => {
+  for (const [status, body] of [
+    [429, { code: "rate_limited", message: "Too many requests." }],
+    [408, undefined],
+  ] as const) {
+    const store = memoryStore(sessionExpiringAt(NOW_SECONDS + 10));
+    const manager = createSessionManager(
+      createAuthClient("https://api.test", respondWith(status, body)),
+      store,
+      () => NOW_SECONDS * 1000,
+    );
+    const result = await manager.getAccessToken();
+    assert.ok(!result.ok && result.error.kind === "busy", `status ${status}`);
+    assert.ok(store.current, `status ${status}`);
+  }
+});
+
 test("sign-out wipes credentials even when the server is unreachable", async () => {
   const store = memoryStore(sessionExpiringAt(NOW_SECONDS + 3600));
   const manager = createSessionManager(

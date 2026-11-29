@@ -1,4 +1,4 @@
-import type { AuthClientResult } from "../account/auth-client.ts";
+import type { AuthClientError, AuthClientResult } from "../account/auth-client.ts";
 import type { PromptClient, PromptClientResult } from "./prompt-client.ts";
 import type {
   PromptDeleteResponse,
@@ -10,6 +10,13 @@ import type { Prompt } from "@promptizer/shared";
 
 type AccessTokenSource = () => Promise<AuthClientResult<string | undefined>>;
 
+function tokenFailureKind(error: AuthClientError): "unauthenticated" | "busy" | "retryable" {
+  if (error.kind === "unauthenticated" || error.kind === "busy") {
+    return error.kind;
+  }
+  return "retryable";
+}
+
 async function sendWithAccessToken<Value>(
   getAccessToken: AccessTokenSource,
   send: (accessToken: string) => Promise<PromptClientResult<Value>>,
@@ -18,7 +25,7 @@ async function sendWithAccessToken<Value>(
   if (!token.ok) {
     return {
       ok: false,
-      kind: token.error.kind === "unauthenticated" ? "unauthenticated" : "retryable",
+      kind: tokenFailureKind(token.error),
       message: token.error.message,
     };
   }
