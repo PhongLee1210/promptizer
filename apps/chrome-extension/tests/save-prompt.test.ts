@@ -30,7 +30,9 @@ function tokenOk(value: string | undefined): () => Promise<AuthClientResult<stri
   return () => Promise.resolve({ ok: true, value });
 }
 
-function tokenFailing(kind: "unauthenticated" | "retryable"): () => Promise<AuthClientResult<string | undefined>> {
+function tokenFailing(
+  kind: "unauthenticated" | "retryable" | "busy",
+): () => Promise<AuthClientResult<string | undefined>> {
   return () => Promise.resolve({ ok: false, error: { kind, message: "nope" } });
 }
 
@@ -79,6 +81,19 @@ test("a network failure while renewing the token is reported as retryable", asyn
   );
   const result = await handler(DRAFT);
   assert.ok(!result.ok && result.kind === "retryable");
+});
+
+test("a throttled token renewal is reported as busy on save, edit and delete", async () => {
+  const client = createPromptClient("https://api.test", respondWith(201, {}));
+  const results = await Promise.all([
+    createSavePromptHandler(tokenFailing("busy"), client)(DRAFT),
+    createUpdatePromptHandler(tokenFailing("busy"), client)("p1", { title: "x" }),
+    createDeletePromptHandler(tokenFailing("busy"), client)("p1"),
+  ]);
+  assert.deepEqual(
+    results.map((result) => !result.ok && result.kind),
+    ["busy", "busy", "busy"],
+  );
 });
 
 test("a server-side validation failure (e.g. empty text) surfaces its message", async () => {
