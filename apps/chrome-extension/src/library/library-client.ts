@@ -1,7 +1,7 @@
 import { CLIENT_KIND_HEADER, EXTENSION_CLIENT_KIND } from "@promptizer/shared";
 import type { ApiErrorBody, LibrarySnapshot } from "@promptizer/shared";
 
-export type LibraryClientError = { kind: "unauthenticated" | "retryable"; message: string };
+export type LibraryClientError = { kind: "unauthenticated" | "retryable" | "busy"; message: string };
 
 export type LibraryClientResult<Value> = { ok: true; value: Value } | { ok: false; error: LibraryClientError };
 
@@ -14,11 +14,18 @@ const RETRYABLE_ERROR: LibraryClientError = {
   message: "Couldn't reach Promptizer. Check your connection and try again.",
 };
 
+const BUSY_ERROR: LibraryClientError = {
+  kind: "busy",
+  message: "Promptizer is busy right now. Wait a moment and try again.",
+};
+
+const BUSY_STATUSES = new Set([408, 429]);
+
 function mapFailure(status: number, body: ApiErrorBody | undefined): LibraryClientError {
   if (status === 401 || body?.code === "unauthenticated") {
     return { kind: "unauthenticated", message: body?.message ?? "Please sign in again." };
   }
-  return RETRYABLE_ERROR;
+  return BUSY_STATUSES.has(status) ? BUSY_ERROR : RETRYABLE_ERROR;
 }
 
 async function readErrorBody(response: Response): Promise<ApiErrorBody | undefined> {

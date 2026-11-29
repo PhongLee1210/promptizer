@@ -105,6 +105,17 @@ test("library client maps wrong status codes to retryable, distinct from unauthe
   assert.ok(!offline.ok && offline.error.kind === "retryable");
 });
 
+test("library client maps 408 and 429 to busy, not unreachable", async () => {
+  for (const status of [408, 429]) {
+    const throttled = await createLibraryClient(
+      "https://api.test",
+      respondWith(status, { code: "rate_limited", message: "" }),
+    ).fetchSnapshot("token");
+    assert.ok(!throttled.ok && throttled.error.kind === "busy", `status ${status}`);
+    assert.ok(!throttled.ok && throttled.error.message.startsWith("Promptizer is busy"), `status ${status}`);
+  }
+});
+
 test("library client identifies itself as the extension", async () => {
   const seenHeaders: Headers[] = [];
   const recordingFetch: typeof fetch = async (_input, init) => {
