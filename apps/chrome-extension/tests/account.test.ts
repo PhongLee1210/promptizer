@@ -105,6 +105,7 @@ test("offline renewal keeps credentials so the user stays signed in", async () =
 test("a throttled renewal keeps credentials and is reported as busy, not unreachable", async () => {
   for (const [status, body] of [
     [429, { code: "rate_limited", message: "Too many requests." }],
+    [429, undefined],
     [408, undefined],
   ] as const) {
     const store = memoryStore(sessionExpiringAt(NOW_SECONDS + 10));
