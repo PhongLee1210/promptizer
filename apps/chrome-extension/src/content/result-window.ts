@@ -218,16 +218,38 @@ export const WINDOW_STYLE = `
     width: 22px;
   }
   button.pz-win__btn--primary {
+    position: relative;
     width: 34px;
     margin-left: auto;
     background: var(--pz-color-fill-brand-default);
     color: var(--pz-color-button-primary-content-default);
   }
+  button.pz-win__btn[aria-busy="true"] {
+    color: transparent;
+    pointer-events: none;
+  }
+  button.pz-win__btn[aria-busy="true"]::after {
+    content: "";
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border: 1.5px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    color: var(--pz-color-button-primary-content-default);
+    animation: pz-win-spin 700ms linear infinite;
+  }
+  @keyframes pz-win-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
   button.pz-win__btn--muted {
     color: var(--pz-color-text-base-subdued);
   }
   button.pz-win__btn:focus-visible {
-    outline: none;
+    outline: 2px solid var(--pz-color-border-focus-default);
+    outline-offset: -2px;
   }
   @media (hover: hover) and (pointer: fine) {
     button.pz-win__btn:hover:not(:disabled) {
@@ -525,9 +547,11 @@ export class ResultWindow {
       errorLine.textContent = "";
       saveInFlight = true;
       saveButton.disabled = true;
+      saveButton.setAttribute("aria-busy", "true");
       cancelButton.disabled = true;
       const outcome = await this.callbacks.onSaveConfirm(titleInput.value.trim() || "Untitled prompt");
       saveInFlight = false;
+      saveButton.removeAttribute("aria-busy");
       if (outcome.ok) {
         saveSettled = true;
         saveButton.innerHTML = "";
