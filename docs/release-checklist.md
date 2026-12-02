@@ -4,6 +4,28 @@ Releases are tag-driven. Pushing a `v*` tag runs
 [`.github/workflows/release.yml`](../.github/workflows/release.yml), which builds the extension zip
 and publishes the GitHub release. Nothing is created by hand in the GitHub UI.
 
+## Store permission declarations
+
+Paste-ready text for the Chrome Web Store developer dashboard when a release ships the account and
+library features. Keep it in sync with the [README privacy section](../README.md#privacy): both
+describe the same behavior, and neither may overstate it.
+
+**Permission justifications**
+
+- `storage` — keeps the Promptizer sign-in session and a cached copy of your own saved prompts on your
+  machine, so you stay signed in across browser restarts; signing out clears it.
+- `activeTab` — shows the Promptizer actions in the text field you are currently typing in.
+
+**Host permissions:** none. All account traffic goes to the single Promptizer service origin the
+extension is built with; the nine rewrite actions never touch the network.
+
+**Privacy practices — data use**
+
+- Authentication information (email, password) — only to operate the optional account you sign in to.
+- User content (prompt titles and text) — only what you deliberately save, edit or sync for that
+  account; never the on-device rewrites, never page content.
+- No analytics, no advertising, no data sold or transferred to third parties.
+
 ## Before tagging
 
 - [ ] On `main`, up to date, working tree clean — `git status`
