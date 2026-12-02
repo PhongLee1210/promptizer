@@ -151,7 +151,12 @@ await runCase("save-prompt", async (page, check, browser) => {
   })));
   const confirmButton = await page.waitForSelector('aria/Save prompt[role="button"]', { timeout: 5000 });
   await confirmButton.click();
-  await page.waitForFunction((button) => button.textContent?.trim() === "Saved", { timeout: 5000 }, confirmButton);
+  await page.waitForFunction(
+    (btn) => btn.getAttribute("aria-label") === "Saved" && btn.textContent?.trim() === "",
+    { timeout: 5000 },
+    confirmButton,
+  );
+  check("the saved confirmation swaps the button to a status icon with no label", true);
   check("saving reaches the server with the edited title", requests.length === 1, String(requests.length));
   const { "promptizer.librarySnapshot": unsyncedSnapshot } = await readStorage(browser, ["promptizer.librarySnapshot"]);
   check(
@@ -307,7 +312,11 @@ await runCase("save-prompt", async (page, check, browser) => {
 
   serverReachable = true;
   await retryConfirm.click();
-  await page.waitForFunction((btn) => btn.textContent?.trim() === "Saved", { timeout: 5000 }, retryConfirm);
+  await page.waitForFunction(
+    (btn) => btn.getAttribute("aria-label") === "Saved" && btn.textContent?.trim() === "",
+    { timeout: 5000 },
+    retryConfirm,
+  );
   const retriedDrafts = requests.map((request) => JSON.parse(request.body));
   check(
     "Retry re-sends the same title and text and succeeds once the server recovers",
