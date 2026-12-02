@@ -34,13 +34,13 @@ after:   Make the contact button sticky on scroll while preserving the
 
 ## Why it is different
 
-|                               |                                                                                               |
-| ----------------------------- | --------------------------------------------------------------------------------------------- |
+|                               |                                                                                                             |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | **On-device only**            | Chrome's built-in Gemini Nano runs every rewrite locally. The only network use is the account you opt into. |
-| **Preview, never submit**     | The rewrite lands in an editable preview. Promptizer never presses send for you.              |
-| **Intent preserved**          | Constraints, tone, and task stay. It cleans the wording, it does not invent requirements.     |
-| **No telemetry**              | No prompt logging, no page scraping, no analytics.                                            |
-| **Zero runtime dependencies** | No UI framework, no third-party runtime JavaScript.                                           |
+| **Preview, never submit**     | The rewrite lands in an editable preview. Promptizer never presses send for you.                            |
+| **Intent preserved**          | Constraints, tone, and task stay. It cleans the wording, it does not invent requirements.                   |
+| **No telemetry**              | No prompt logging, no page scraping, no analytics.                                                          |
+| **Zero runtime dependencies** | No UI framework, no third-party runtime JavaScript.                                                         |
 
 ## How it works
 
