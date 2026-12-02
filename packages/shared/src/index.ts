@@ -46,10 +46,26 @@ export const PROMPT_SEARCH_MAX_LENGTH = 200;
 
 export type PromptModel = "chatgpt" | "claude" | "gemini";
 
+export const CATEGORY_NAME_MAX_LENGTH = 80;
+
 export interface CategorySummary {
   id: string;
   name: string;
 }
+
+export interface CategoryDraft {
+  name: string;
+}
+
+export interface PackSummary extends CategorySummary {
+  promptCount: number;
+}
+
+export type CategoryChanges = Partial<CategoryDraft>;
+
+export type CategoryField = "name";
+
+export type CategoryFieldErrors = Partial<Record<CategoryField, string>>;
 
 export interface Prompt {
   id: string;
@@ -68,7 +84,11 @@ export interface PromptDraft {
   categoryId?: string | null;
 }
 
-export type PromptChanges = Partial<PromptDraft>;
+export interface PromptWritePrecondition {
+  baseUpdatedAt?: string;
+}
+
+export type PromptChanges = Partial<PromptDraft> & PromptWritePrecondition;
 
 export interface PromptListPage {
   items: Prompt[];
@@ -77,9 +97,11 @@ export interface PromptListPage {
   pageSize: number;
 }
 
-export type ApiErrorCode = AuthErrorCode | "not_found";
+export const CONFLICT_ERROR_CODE = "conflict";
 
-export type PromptField = "title" | "text" | "categoryId" | "page" | "pageSize";
+export type ApiErrorCode = AuthErrorCode | "not_found" | typeof CONFLICT_ERROR_CODE;
+
+export type PromptField = "title" | "text" | "categoryId" | "baseUpdatedAt" | "page" | "pageSize";
 
 export type PromptFieldErrors = Partial<Record<PromptField, string>>;
 
@@ -89,6 +111,25 @@ export interface ApiErrorBody {
   fields?: Partial<Record<string, string>>;
 }
 
+export interface ConflictErrorBody extends ApiErrorBody {
+  code: typeof CONFLICT_ERROR_CODE;
+  current: Prompt;
+}
+
+export function isConflictErrorBody(body: unknown): body is ConflictErrorBody {
+  if (typeof body !== "object" || body === null) {
+    return false;
+  }
+  const { code, current } = body as { code?: unknown; current?: unknown };
+  return code === CONFLICT_ERROR_CODE && typeof current === "object" && current !== null;
+}
+
 export function countCharacters(value: string): number {
   return Array.from(value).length;
+}
+
+export interface LibrarySnapshot {
+  prompts: Prompt[];
+  packs: PackSummary[];
+  fetchedAt: number;
 }

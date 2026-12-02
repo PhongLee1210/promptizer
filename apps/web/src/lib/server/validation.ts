@@ -6,7 +6,16 @@ import {
   PROMPTS_PAGE_SIZE,
   PROMPTS_PAGE_SIZE_MAX,
 } from "@promptizer/shared";
-import type { AuthFieldErrors, PromptChanges, PromptDraft, PromptFieldErrors } from "@promptizer/shared";
+import type {
+  AuthFieldErrors,
+  CategoryChanges,
+  CategoryDraft,
+  CategoryFieldErrors,
+  PromptChanges,
+  PromptDraft,
+  PromptFieldErrors,
+} from "@promptizer/shared";
+import { categoryDraftProblems, normalizeCategoryName } from "../prompts/categories.ts";
 import {
   normalizePromptTitle,
   normalizeSearchQuery,
@@ -18,6 +27,7 @@ import type { Outcome } from "./outcome.ts";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const textEncoder = new TextEncoder();
+const ISO_TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/;
 
 export interface RegistrationInput {
   email: string;
@@ -64,7 +74,7 @@ function passwordProblem(password: string | undefined): string | undefined {
   return undefined;
 }
 
-function validationFailure(fields: AuthFieldErrors | PromptFieldErrors) {
+function validationFailure(fields: AuthFieldErrors | PromptFieldErrors | CategoryFieldErrors) {
   return fail(422, "validation_failed", "Please fix the highlighted fields.", fields);
 }
 
@@ -160,7 +170,12 @@ export function validatePromptChanges(body: unknown): Outcome<PromptChanges> {
   if (Object.keys(fields).length === 0) {
     return fail(422, "validation_failed", "Nothing to update.");
   }
-  const problems = promptDraftProblems(fields, "update");
+  const problems: PromptFieldErrors = promptDraftProblems(fields, "update");
+  const baseUpdatedAt = record?.baseUpdatedAt;
+  const hasBase = baseUpdatedAt !== undefined;
+  if (hasBase && !isTimestamp(baseUpdatedAt)) {
+    problems.baseUpdatedAt = "Reload the prompt and try again.";
+  }
   if (Object.keys(problems).length > 0) {
     return validationFailure(problems);
   }
@@ -168,7 +183,12 @@ export function validatePromptChanges(body: unknown): Outcome<PromptChanges> {
   if ("title" in fields) changes.title = normalizePromptTitle(fields.title as string);
   if ("text" in fields) changes.text = fields.text as string;
   if ("categoryId" in fields) changes.categoryId = fields.categoryId as string | null;
+  if (hasBase) changes.baseUpdatedAt = new Date(baseUpdatedAt as string).toISOString();
   return succeed(changes);
+}
+
+function isTimestamp(value: unknown): boolean {
+  return typeof value === "string" && ISO_TIMESTAMP_PATTERN.test(value) && !Number.isNaN(Date.parse(value));
 }
 
 function parseBoundedInteger(raw: string | null, fallback: number, max: number): number | undefined {
@@ -199,4 +219,25 @@ export function parsePromptListQuery(searchParams: URLSearchParams): Outcome<Pro
   const categoryId = searchParams.get("category")?.trim() || undefined;
   const tag = removeUnsupportedCharacters(searchParams.get("tag") ?? "").trim() || undefined;
   return succeed({ query, categoryId, tag, page, pageSize });
+}
+
+export function validateCategoryDraft(body: unknown): Outcome<CategoryDraft> {
+  const record = asRecord(body) ?? {};
+  const problems = categoryDraftProblems(record);
+  if (Object.keys(problems).length > 0) {
+    return validationFailure(problems);
+  }
+  return succeed({ name: normalizeCategoryName(record.name as string) });
+}
+
+export function validateCategoryChanges(body: unknown): Outcome<CategoryChanges> {
+  const record = asRecord(body);
+  if (!record || !("name" in record)) {
+    return fail(422, "validation_failed", "Nothing to update.");
+  }
+  const problems = categoryDraftProblems(record);
+  if (Object.keys(problems).length > 0) {
+    return validationFailure(problems);
+  }
+  return succeed({ name: normalizeCategoryName(record.name as string) });
 }

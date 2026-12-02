@@ -34,13 +34,13 @@ after:   Make the contact button sticky on scroll while preserving the
 
 ## Why it is different
 
-|                               |                                                                                               |
-| ----------------------------- | --------------------------------------------------------------------------------------------- |
-| **On-device only**            | Chrome's built-in Gemini Nano runs the rewrite locally. The extension makes no network calls. |
-| **Preview, never submit**     | The rewrite lands in an editable preview. Promptizer never presses send for you.              |
-| **Intent preserved**          | Constraints, tone, and task stay. It cleans the wording, it does not invent requirements.     |
-| **No telemetry**              | No prompt logging, no page scraping, no analytics.                                            |
-| **Zero runtime dependencies** | No UI framework, no third-party runtime JavaScript.                                           |
+|                               |                                                                                                             |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **On-device only**            | Chrome's built-in Gemini Nano runs every rewrite locally. The only network use is the account you opt into. |
+| **Preview, never submit**     | The rewrite lands in an editable preview. Promptizer never presses send for you.                            |
+| **Intent preserved**          | Constraints, tone, and task stay. It cleans the wording, it does not invent requirements.                   |
+| **No telemetry**              | No prompt logging, no page scraping, no analytics.                                                          |
+| **Zero runtime dependencies** | No UI framework, no third-party runtime JavaScript.                                                         |
 
 ## How it works
 
@@ -58,7 +58,7 @@ after:   Make the contact button sticky on scroll while preserving the
        Replace / Dismiss
 ```
 
-Gemini Nano runs the rewrite entirely on-device. No hosted backend, no cloud fallback.
+Gemini Nano runs the rewrite entirely on-device — no cloud fallback, ever.
 
 ## Install
 
@@ -98,8 +98,8 @@ Every action and journey in detail: [docs/features.md](docs/features.md).
 
 The monorepo foundation is in place: the extension lives in `apps/chrome-extension/`, and `packages/`
 holds shared design tokens, types, translations and configuration. Run checks from the repository root.
-The dashboard, backend and account sync are future work. See [Contributing](CONTRIBUTING.md#where-things-live)
-for the layout.
+The optional account and prompt library live in the dashboard app (`apps/web`); the extension reaches
+it at one address. See [Contributing](CONTRIBUTING.md#where-things-live) for the layout.
 
 Before the first E2E run, install Chrome for Testing:
 `pnpm -C apps/chrome-extension exec puppeteer browsers install chrome`.
@@ -132,10 +132,12 @@ Build the zip locally with `pnpm -C apps/chrome-extension run zip`.
 
 ## Privacy
 
-Only the text you run an action on is processed, and Gemini Nano keeps it on-device — this build makes
-no network requests at all. Permissions are `storage` and `activeTab` only, with no host permissions,
-asserted on every build. Password, one-time-code and payment fields never get a chip, so their
-contents are never read. No prompt logging, no page scraping, no automatic submission.
+Only the text you run an action on is processed, and Gemini Nano keeps every rewrite on-device. If you
+sign in, the only things that ever leave your machine are your sign-in details and the prompts you
+deliberately save or edit, sent to the one Promptizer service, and signing out removes the local copy of
+your library. Permissions are `storage` and `activeTab` only, with no host permissions, asserted on
+every build. Password, one-time-code and payment fields never get a chip, so their contents are never
+read. No prompt logging, no page scraping, no automatic submission.
 
 ## Contributing
 

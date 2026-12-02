@@ -1,6 +1,6 @@
 import { icon, type IconName } from "../utils/icons";
 import type { ActionId } from "./action-types";
-import { currentResult, type ChipState } from "./chip-state";
+import { currentResult, LIBRARY_ORIGIN, type ChipState } from "./chip-state";
 import {
   LOADING_STYLE,
   SlowHintTimer,
@@ -11,7 +11,16 @@ import {
   createSlowHint,
   updateProgressBar,
 } from "./loading-ui";
-import { ACTION_COPY, PREPARING_CAPTION, PREPARING_TITLE } from "./present-result";
+import {
+  ACTION_COPY,
+  OFFLINE_SAVE_MESSAGE,
+  PREPARING_CAPTION,
+  PREPARING_TITLE,
+  UNREACHABLE_WRITE_MESSAGE,
+} from "./present-result";
+import type { WriteFailureNotice, WriteFailureRecovery } from "./present-result";
+
+export type SaveOutcome = { ok: true; showFirstSaveNotice: boolean } | ({ ok: false } & WriteFailureNotice);
 
 export interface ResultWindowCallbacks {
   onStep: (direction: -1 | 1) => void;
@@ -26,9 +35,23 @@ export interface ResultWindowCallbacks {
   onReplace: () => void;
   onRetry: () => void;
   onClose: () => void;
+  onSaveCancel: () => void;
+  onSaveConfirm: (title: string) => Promise<SaveOutcome>;
 }
 
 const SKELETON_LINE_WIDTHS = ["92%", "78%", "54%"] as const;
+const SAVE_CONFIRM_FLASH_MS = 900;
+const TITLE_PREFILL_MAX_LENGTH = 80;
+
+function prefillTitle(draft: string): string {
+  const firstLine = draft.split("\n")[0]?.trim() ?? "";
+  if (firstLine.length === 0) {
+    return "";
+  }
+  return firstLine.length > TITLE_PREFILL_MAX_LENGTH
+    ? `${firstLine.slice(0, TITLE_PREFILL_MAX_LENGTH).trimEnd()}…`
+    : firstLine;
+}
 const PREPARING_MODEL_NAME = "Gemini Nano";
 
 const TWEAK_LEAVES: ActionId[] = ["shorten", "grammar", "pro", "friendly", "direct", "vi", "en"];
@@ -195,16 +218,38 @@ export const WINDOW_STYLE = `
     width: 22px;
   }
   button.pz-win__btn--primary {
+    position: relative;
     width: 34px;
     margin-left: auto;
     background: var(--pz-color-fill-brand-default);
     color: var(--pz-color-button-primary-content-default);
   }
+  button.pz-win__btn[aria-busy="true"] {
+    color: transparent;
+    pointer-events: none;
+  }
+  button.pz-win__btn[aria-busy="true"]::after {
+    content: "";
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border: 1.5px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    color: var(--pz-color-button-primary-content-default);
+    animation: pz-win-spin 700ms linear infinite;
+  }
+  @keyframes pz-win-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
   button.pz-win__btn--muted {
     color: var(--pz-color-text-base-subdued);
   }
   button.pz-win__btn:focus-visible {
-    outline: none;
+    outline: 2px solid var(--pz-color-border-focus-default);
+    outline-offset: -2px;
   }
   @media (hover: hover) and (pointer: fine) {
     button.pz-win__btn:hover:not(:disabled) {
@@ -218,7 +263,7 @@ export const WINDOW_STYLE = `
 
 export const RESULT_WINDOW_STYLE = WINDOW_STYLE + LOADING_STYLE;
 
-function button(
+export function button(
   iconName: IconName | null,
   text: string | null,
   label: string,
@@ -239,6 +284,34 @@ function button(
   return el;
 }
 
+export function relabelButton(target: HTMLButtonElement, iconName: IconName, label: string): void {
+  target.setAttribute("aria-label", label);
+  target.dataset.tip = label;
+  target.innerHTML = icon(iconName, 14);
+}
+
+export interface FailedWriteButtons {
+  action: HTMLButtonElement;
+  cancel: HTMLButtonElement;
+  idleIcon: IconName;
+  idleLabel: string;
+  retryLabel: string;
+}
+
+export function settleButtonsAfterFailedWrite(
+  recovery: WriteFailureRecovery,
+  { action, cancel, idleIcon, idleLabel, retryLabel }: FailedWriteButtons,
+): HTMLButtonElement {
+  action.disabled = recovery === "blocked" || !navigator.onLine;
+  cancel.disabled = false;
+  if (recovery === "retry") {
+    relabelButton(action, "retry", retryLabel);
+  } else {
+    relabelButton(action, idleIcon, idleLabel);
+  }
+  return recovery === "retry" && !action.disabled ? action : cancel;
+}
+
 export class ResultWindow {
   private readonly element: HTMLDivElement;
   private readonly topBar: HTMLDivElement;
@@ -248,6 +321,7 @@ export class ResultWindow {
   private wasBusy = false;
   private busyBody: HTMLElement | null = null;
   private preparingBar: HTMLElement | null = null;
+  private applySaveAvailability: ((online: boolean) => void) | null = null;
 
   constructor(private readonly callbacks: ResultWindowCallbacks) {
     this.element = document.createElement("div");
@@ -279,13 +353,15 @@ export class ResultWindow {
       return;
     }
     this.preparingBar = null;
+    this.applySaveAvailability = null;
     const open =
       state.view.kind === "loading" ||
       state.view.kind === "preparing" ||
       state.view.kind === "result" ||
       state.view.kind === "editing" ||
       state.view.kind === "tweak" ||
-      state.view.kind === "error";
+      state.view.kind === "error" ||
+      state.view.kind === "saving";
     const isBusy = state.view.kind === "loading" || state.view.kind === "preparing";
     const settlesIn = this.wasBusy && !isBusy;
     this.wasBusy = isBusy;
@@ -312,6 +388,9 @@ export class ResultWindow {
         break;
       case "error":
         this.renderError(state.view.action, state.view.message);
+        break;
+      case "saving":
+        this.renderSaving(state.view.draft);
         break;
       default:
         this.renderResult(state);
@@ -403,6 +482,116 @@ export class ResultWindow {
     this.bottomBar.append(button("retry", null, "Try again", this.callbacks.onRetry));
   }
 
+  private renderSaving(draft: string): void {
+    const title = document.createElement("span");
+    title.className = "pz-win__title";
+    title.textContent = "Save prompt";
+    const trailing = document.createElement("span");
+    trailing.className = "pz-win__trailing";
+    trailing.append(button("close", null, "Close", this.callbacks.onSaveCancel, "muted"));
+    this.topBar.append(document.createElement("span"), title, trailing);
+
+    const body = document.createElement("div");
+    body.className = "pz-win__body";
+    const titleInput = document.createElement("input");
+    titleInput.type = "text";
+    titleInput.setAttribute("aria-label", "Prompt title");
+    titleInput.placeholder = "Title";
+    titleInput.value = prefillTitle(draft);
+    titleInput.style.width = "100%";
+    titleInput.style.boxSizing = "border-box";
+    titleInput.style.border = "0";
+    titleInput.style.outline = "0";
+    titleInput.style.background = "transparent";
+    titleInput.style.font = "inherit";
+    titleInput.style.fontSize = "13px";
+    titleInput.style.color = "inherit";
+    body.append(titleInput);
+    const errorLine = document.createElement("p");
+    errorLine.className = "pz-win__body--error";
+    errorLine.setAttribute("role", "alert");
+    errorLine.style.margin = "8px 0 0";
+    errorLine.style.fontSize = "11px";
+    body.append(errorLine);
+    const offlineNote = document.createElement("p");
+    offlineNote.setAttribute("role", "status");
+    offlineNote.style.margin = "8px 0 0";
+    offlineNote.style.fontSize = "11px";
+    offlineNote.textContent = OFFLINE_SAVE_MESSAGE;
+    body.append(offlineNote);
+    this.bodyWrap.append(body);
+
+    const cancelButton = button("close", null, "Cancel", this.callbacks.onSaveCancel);
+    const saveButton = button("check", null, "Save prompt", () => void handleSave(), "primary");
+    this.bottomBar.append(cancelButton, saveButton);
+
+    let saveSettled = false;
+    let saveInFlight = false;
+    let saveBlocked = false;
+    const applyAvailability = (online: boolean): void => {
+      offlineNote.hidden = online;
+      if (!saveInFlight && !saveSettled && !saveBlocked) {
+        saveButton.disabled = !online;
+      }
+      if (online && errorLine.textContent === OFFLINE_SAVE_MESSAGE) {
+        errorLine.textContent = UNREACHABLE_WRITE_MESSAGE;
+      }
+    };
+    this.applySaveAvailability = applyAvailability;
+    applyAvailability(navigator.onLine);
+
+    const handleSave = async (): Promise<void> => {
+      if (saveInFlight || saveSettled || saveBlocked) {
+        return;
+      }
+      errorLine.textContent = "";
+      saveInFlight = true;
+      saveButton.disabled = true;
+      saveButton.setAttribute("aria-busy", "true");
+      cancelButton.disabled = true;
+      const outcome = await this.callbacks.onSaveConfirm(titleInput.value.trim() || "Untitled prompt");
+      saveInFlight = false;
+      saveButton.removeAttribute("aria-busy");
+      if (outcome.ok) {
+        saveSettled = true;
+        relabelButton(saveButton, "cloud", "Saved");
+        if (outcome.showFirstSaveNotice) {
+          cancelButton.disabled = false;
+          cancelButton.innerHTML = "";
+          cancelButton.append(document.createTextNode("Done"));
+          cancelButton.setAttribute("aria-label", "Done");
+          cancelButton.dataset.tip = "Done";
+          errorLine.classList.remove("pz-win__body--error");
+          errorLine.setAttribute("role", "status");
+          errorLine.textContent = "Stored in your Promptizer account.";
+          return;
+        }
+        window.setTimeout(() => this.callbacks.onSaveCancel(), SAVE_CONFIRM_FLASH_MS);
+        return;
+      }
+      saveBlocked = outcome.recovery === "blocked";
+      errorLine.textContent = outcome.message;
+      const buttonToFocus = settleButtonsAfterFailedWrite(outcome.recovery, {
+        action: saveButton,
+        cancel: cancelButton,
+        idleIcon: "check",
+        idleLabel: "Save prompt",
+        retryLabel: "Retry save",
+      });
+      (outcome.recovery === "fix-input" ? titleInput : buttonToFocus).focus();
+    };
+
+    window.setTimeout(() => titleInput.focus(), 0);
+  }
+
+  syncSaveAvailability(online: boolean): void {
+    this.applySaveAvailability?.(online);
+  }
+
+  focusTitle(): void {
+    this.element.querySelector<HTMLInputElement>('input[aria-label="Prompt title"]')?.focus();
+  }
+
   private renderResult(state: ChipState): void {
     const entry = currentResult(state);
     if (entry === null) {
@@ -479,7 +668,11 @@ export class ResultWindow {
     this.bottomBar.append(
       button("edit", null, "Edit", this.callbacks.onEditStart),
       button("tweak", null, "Tweak", this.callbacks.onTweakToggle),
-      button("retry", null, "Regenerate", this.callbacks.onRegenerate),
+    );
+    if (entry.action !== LIBRARY_ORIGIN) {
+      this.bottomBar.append(button("retry", null, "Regenerate", this.callbacks.onRegenerate));
+    }
+    this.bottomBar.append(
       button("copy", null, state.copied ? "Copied" : "Copy", this.callbacks.onCopy),
       button("replace", null, "Replace text", this.callbacks.onReplace, "primary"),
     );

@@ -506,13 +506,16 @@ async function desktopShellJourney(browser) {
       navLabels: [...document.querySelectorAll('[data-sidebar="menu-button"]')].map((item) => item.textContent.trim()),
     }));
     check("desktop shows a single new-prompt action", sidebar.newPromptActions === 1, String(sidebar.newPromptActions));
-    check("sidebar lists prompt navigation only", !sidebar.navLabels.some((label) => /pack/i.test(label)));
+    check(
+      "sidebar lists a packs section",
+      sidebar.navLabels.some((label) => /pack/i.test(label)),
+    );
 
     await page.click('[data-sidebar="menu-button"][href="/prompts/new"]');
     await waitForPath(page, "/prompts/new");
 
     const packsResponse = await page.goto(`${BASE_URL}/packs`);
-    check("packs route no longer exists", packsResponse?.status() === 404, String(packsResponse?.status()));
+    check("packs route exists", packsResponse?.status() === 200, String(packsResponse?.status()));
 
     await page.goto(`${BASE_URL}${SIGNED_IN_LANDING_PATH}`);
     await page.waitForSelector("a[href^='/prompts/']");
@@ -625,7 +628,7 @@ async function mobileShellJourney(browser) {
     check("mobile has no duplicate new-prompt button in the page header", layout.newPromptActions === 0);
     check(
       "mobile tabs are tappable",
-      layout.tabHeights.length === 2 && layout.tabHeights.every((height) => height >= MINIMUM_TAP_TARGET_PX),
+      layout.tabHeights.length === 3 && layout.tabHeights.every((height) => height >= MINIMUM_TAP_TARGET_PX),
       layout.tabHeights.join(","),
     );
 
@@ -1108,6 +1111,18 @@ async function deleteJourney(browser, session) {
     await page.click("main a ::-p-text(Cancel)");
     await waitForPath(page, `/prompts/${doomed.id}`);
     check("cancel returns to the prompt", true);
+    const keptAfterCancel = await readPromptViaApi(session, doomed.id);
+    await page.goto(`${BASE_URL}/prompts`);
+    await waitForText(page, "All prompts");
+    const countAfterCancel = await headingCount(page);
+    check(
+      "cancel keeps the prompt",
+      keptAfterCancel?.title === "Delete me prompt" && countAfterCancel === countBefore,
+      `${countBefore} -> ${countAfterCancel}`,
+    );
+    await page.goto(`${BASE_URL}/prompts?category=${category.id}`);
+    await waitForText(page, "Category: Documentation");
+    check("category list shows the prompt before delete", (await cardTitles(page)).includes("Delete me prompt"));
 
     await page.goto(`${BASE_URL}/prompts/${doomed.id}/delete`);
     await submit(page, "Delete prompt");
@@ -1120,10 +1135,127 @@ async function deleteJourney(browser, session) {
       !listed.includes("Delete me prompt") && countAfter === countBefore - 1,
       `${countBefore} -> ${countAfter}`,
     );
+    await page.goto(`${BASE_URL}/prompts?category=${category.id}`);
+    await waitForText(page, "Category: Documentation");
+    check("deleted prompt leaves its category list", !(await cardTitles(page)).includes("Delete me prompt"));
     const gone = await page.goto(`${BASE_URL}/prompts/${doomed.id}`);
     check("deleted prompt url is not found", gone?.status() === 404, String(gone?.status()));
     const { data: keptCategory } = await createAdminClient().from("category").select("id").eq("id", category.id);
     check("deleting a prompt keeps its category", keptCategory?.length === 1);
+  } finally {
+    await context.close();
+  }
+}
+
+async function packJourney(browser, session) {
+  const { context, page } = await openSignedInPage(browser, session);
+  try {
+    await page.goto(`${BASE_URL}/packs/new`);
+    await fillField(page, "Name", "Research notes");
+    await submit(page, "Create pack");
+    await waitForPath(page, "/packs");
+    const afterCreate = await visibleText(page);
+    check("created pack appears in the list", afterCreate.includes("Research notes"));
+
+    const { data: created } = await createAdminClient()
+      .from("category")
+      .select("id")
+      .eq("user_id", session.user.id)
+      .eq("name", "Research notes")
+      .single();
+    const packId = created.id;
+
+    const inPack = await createPromptViaApi(session, {
+      title: "Filed under research",
+      text: "x",
+      categoryId: packId,
+    });
+    await page.reload();
+    const withCount = await visibleText(page);
+    check("pack shows an updated prompt count", /Research notes[\s\S]*1/.test(withCount));
+
+    await page.click(`a[href="/packs/${packId}"]`);
+    await waitForPath(page, `/packs/${packId}`);
+    const packViewText = await visibleText(page);
+    check("pack view shows the pack name and its prompt", packViewText.includes("Filed under research"));
+    await page.reload();
+    check("deep link into a pack works after refresh", (await visibleText(page)).includes("Filed under research"));
+    await page.click(`a[href="/prompts/${inPack.id}"][data-testid="prompt-card"]`);
+    await waitForPath(page, `/prompts/${inPack.id}`);
+    await page.goBack();
+    await waitForPath(page, `/packs/${packId}`);
+    check("back from the opened prompt returns to the pack", true);
+
+    const unfiled = await createPromptViaApi(session, { title: "Unfiled note", text: "x" });
+    await fillField(page, "Search prompts to add", "Unfiled note");
+    await submit(page, "Search");
+    await page.waitForFunction(() => document.body.innerText.includes("Unfiled note"), { timeout: 15000 });
+    await submit(page, "Add");
+    await page.waitForFunction(
+      () => ![...document.querySelectorAll("li")].some((item) => item.textContent?.includes("Unfiled note")),
+      { timeout: 15000 },
+    );
+    const addedPrompt = await readPromptViaApi(session, unfiled.id);
+    check("add-to-pack picker assigns the prompt to this pack", addedPrompt?.category?.id === packId);
+    await page.waitForFunction(() => document.body.innerText.includes("Unfiled note"), { timeout: 15000 });
+    check("added prompt appears as a card in the pack after refresh", true);
+
+    const removedUnfiled = await page.evaluate(() => {
+      const buttons = [...document.querySelectorAll('[aria-label="Remove from pack"]')];
+      const target = buttons.find((button) => button.closest(".relative")?.textContent?.includes("Unfiled note"));
+      (target instanceof HTMLElement ? target : undefined)?.click();
+      return Boolean(target);
+    });
+    check("inline remove button found on the right card", removedUnfiled);
+    await page.waitForFunction(() => !document.body.innerText.includes("Unfiled note"), { timeout: 15000 });
+    const removedPrompt = await readPromptViaApi(session, unfiled.id);
+    check("inline remove clears the prompt's pack", removedPrompt?.category === null);
+
+    const { data: emptyPack } = await createAdminClient()
+      .from("category")
+      .insert({ user_id: session.user.id, name: "Empty pack" })
+      .select("id")
+      .single();
+    await page.goto(`${BASE_URL}/packs/${emptyPack.id}`);
+    await waitForText(page, "This pack is empty");
+    check("empty pack shows guidance, not a blank page", (await visibleText(page)).includes("This pack is empty"));
+
+    await page.goto(`${BASE_URL}/packs`);
+    await waitForText(page, "Research notes");
+    await page.click(`a[href="/packs/${packId}/edit"]`);
+    await waitForPath(page, `/packs/${packId}/edit`);
+    await fillField(page, "Name", "Renamed research");
+    await submit(page, "Save pack");
+    await waitForPath(page, "/packs");
+    const afterRename = await visibleText(page);
+    check(
+      "renamed pack shows its new name",
+      afterRename.includes("Renamed research") && !afterRename.includes("Research notes"),
+    );
+
+    await page.click(`a[href="/packs/${packId}/delete"]`);
+    await waitForPath(page, `/packs/${packId}/delete`);
+    const confirmation = await visibleText(page);
+    check(
+      "delete confirmation names the pack and explains prompts are kept",
+      confirmation.includes("Renamed research") && confirmation.includes("kept"),
+    );
+    await submit(page, "Delete pack");
+    await waitForPath(page, "/packs");
+    const afterDelete = await visibleText(page);
+    check("deleted pack leaves the list", !afterDelete.includes("Renamed research"));
+
+    const keptPrompt = await readPromptViaApi(session, inPack.id);
+    check(
+      "the pack's prompt survives, uncategorized",
+      keptPrompt?.title === "Filed under research" && keptPrompt?.category === null,
+    );
+    await page.goto(`${BASE_URL}/prompts`);
+    await waitForText(page, "All prompts");
+    check(
+      "the pack's prompt still appears under All prompts",
+      (await visibleText(page)).includes("Filed under research"),
+    );
   } finally {
     await context.close();
   }
@@ -1189,6 +1321,7 @@ try {
   await journey("create and view prompt", () => createAndViewJourney(browser, ownerSession));
   await journey("auto-save", () => autoSaveJourney(browser, ownerSession));
   await journey("delete prompt", () => deleteJourney(browser, ownerSession));
+  await journey("pack create, rename and delete", () => packJourney(browser, ownerSession));
   await journey("mobile prompt pages", () => mobilePromptPagesJourney(browser, ownerSession));
 } finally {
   await browser?.close();

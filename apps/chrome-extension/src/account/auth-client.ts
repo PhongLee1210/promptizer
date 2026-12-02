@@ -5,7 +5,7 @@ export type AuthClientError =
   | { kind: "invalid_credentials"; message: string }
   | { kind: "unauthenticated"; message: string }
   | { kind: "validation"; message: string; fields: AuthFieldErrors }
-  | { kind: "retryable"; message: string };
+  | { kind: "retryable" | "busy"; message: string };
 
 export type AuthClientResult<Value> = { ok: true; value: Value } | { ok: false; error: AuthClientError };
 
@@ -21,6 +21,17 @@ const RETRYABLE_ERROR: AuthClientError = {
   message: "Couldn't reach Promptizer. Check your connection and try again.",
 };
 
+const BUSY_ERROR: AuthClientError = {
+  kind: "busy",
+  message: "Promptizer is busy right now. Wait a moment and try again.",
+};
+
+const BUSY_STATUSES = new Set([408, 429]);
+
+export function isTransientAuthFailure(error: AuthClientError): boolean {
+  return error.kind === "retryable" || error.kind === "busy";
+}
+
 function mapFailure(status: number, body: AuthErrorBody | undefined): AuthClientError {
   switch (body?.code) {
     case "invalid_credentials":
@@ -28,11 +39,14 @@ function mapFailure(status: number, body: AuthErrorBody | undefined): AuthClient
     case "unauthenticated":
       return { kind: "unauthenticated", message: body.message };
     case "rate_limited":
-      return { kind: "retryable", message: body.message };
+      return { kind: "busy", message: body.message };
     case "validation_failed":
       return { kind: "validation", message: body.message, fields: body.fields ?? {} };
     default:
-      return status === 401 ? { kind: "unauthenticated", message: "Please sign in again." } : RETRYABLE_ERROR;
+      if (status === 401) {
+        return { kind: "unauthenticated", message: "Please sign in again." };
+      }
+      return BUSY_STATUSES.has(status) ? BUSY_ERROR : RETRYABLE_ERROR;
   }
 }
 

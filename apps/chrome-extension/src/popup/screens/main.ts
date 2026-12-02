@@ -130,7 +130,9 @@ function statusPillFor(view: MainView): HTMLElement {
     return statusPill("Using backup", "warning");
   }
   if (view.kind === "nano-downloading") {
-    return statusPill(`Setting up ${view.percent}%`, "warning");
+    const pill = statusPill(`Setting up ${view.percent}%`, "warning");
+    pill.querySelector(".pz-status-dot")?.classList.add("pz-status-dot--busy");
+    return pill;
   }
   if (view.kind === "nano-setup") {
     return statusPill("Setup needed", "warning");
@@ -170,16 +172,23 @@ function siteToggleRow(dispatch: Dispatch, site: PlatformEntry, powerOn: boolean
   });
 }
 
+function setupActivity(percent: number): HTMLElement {
+  return el("div", { class: "pz-setup-activity", role: "status", "aria-live": "polite" }, [
+    el("div", { class: "pz-setup-activity__head" }, [
+      el("span", { class: "pz-setup-activity__pulse", "aria-hidden": "true" }),
+      el("span", { class: "pz-body-strong" }, ["Preparing Gemini Nano"]),
+      el("span", { class: "pz-caption pz-text-muted pz-num" }, [`${percent}%`]),
+    ]),
+    el("div", { class: "pz-progress-track" }, [el("div", { class: "pz-progress-fill", style: `width: ${percent}%` })]),
+  ]);
+}
+
 function modelRegion(dispatch: Dispatch, state: PopupState, view: MainView): HTMLElement | undefined {
   if (view.kind === "nano-downloading") {
-    return el("div", { class: "pz-card", role: "status" }, [
-      el("p", { class: "pz-overline pz-text-muted" }, ["Model"]),
-      el("p", { class: "pz-body" }, [`Downloading Gemini Nano ${view.percent}%`]),
-      el("div", { class: "pz-progress-track" }, [
-        el("div", { class: "pz-progress-fill", style: `width: ${view.percent}%` }),
-      ]),
-      el("p", { class: "pz-caption pz-text-muted" }, ["Keep Chrome open until this finishes."]),
-      button({ label: "Setup details", variant: "outline", onClick: () => dispatch.goTo("nano-setup") }),
+    return el("div", { class: "pz-card pz-card--setup", role: "status" }, [
+      setupActivity(view.percent),
+      el("p", { class: "pz-caption pz-text-muted" }, ["Keep Chrome open while this finishes."]),
+      button({ label: "Setup details", variant: "outline", compact: true, onClick: () => dispatch.goTo("nano-setup") }),
     ]);
   }
   if (view.kind === "nano-setup") {

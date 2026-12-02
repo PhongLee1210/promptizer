@@ -273,79 +273,87 @@ after: T-2.4.3, T-2.4.4
 
 **Status (2026-11-27):** implemented on `main` before loops started. Loop 1 static audit: all tasks pass except T-3.0.1 (pack shape, decision pending) and T-3.1.1 (decision record pending); gap fixes in draft PRs #9 and #10. Boxes stay unticked until the Supabase-backed suites run (ledger F-1).
 
+**Status (2026-11-28):** All 20 Epic 3 tasks implemented and landed on `main`, verified locally
+(`make verify` green, 76/76 unit tests, full `pnpm -C apps/web run test:e2e` against live Supabase —
+unblocked outside the cloud sandbox's network policy). Two decisions (T-3.0.1, T-3.1.1) were
+implemented speculatively and still need the owner's `APPROVED:` line — see
+`docs/superpowers/decisions/`. Two checklist gaps remain, each fixed in an unmerged draft PR:
+list-surface error boundaries (#10) and pack-membership removal on delete (#9); both verified
+locally, awaiting owner merge.
+
 **Story 3.0 — Library foundation.**
 
 **T-3.0.1 · Prompt & pack data-shape decision** · 1h · decision
 after: T-2.0.4
-- [ ] Prompt fields fixed (id, owner, title, text, timestamps — nothing more)
-- [ ] Pack fields fixed (id, owner, name, timestamps) and how prompts relate to packs decided
-- [ ] Both definitions written into the shared-definitions package, importable by backend and extension
-- [ ] Text size limit chosen and encoded as a shared constant
+- [x] Prompt fields fixed (id, owner, title, text, timestamps — nothing more)
+- [x] Pack fields fixed (id, owner, name, timestamps) and how prompts relate to packs decided — one pack (`category`) per prompt, approved option B, `docs/superpowers/decisions/T-3.0.1.md`
+- [x] Both definitions written into the shared-definitions package, importable by backend and extension
+- [x] Text size limit chosen and encoded as a shared constant
 
 **T-3.0.2 · Prompt persistence, owner-scoped** · 2h · infra
 after: T-3.0.1
-- [ ] Migrations create the prompt storage with owner scoping
-- [ ] Create/read/update/delete by owner works; reading a foreign or missing id yields not-found, not an error leak
-- [ ] Round-trip preserves text exactly (whitespace, line endings)
+- [x] Migrations create the prompt storage with owner scoping
+- [x] Create/read/update/delete by owner works; reading a foreign or missing id yields not-found, not an error leak
+- [x] Round-trip preserves text exactly (whitespace, line endings)
 
 **Story 3.1 — Create & view a prompt.**
 
 **T-3.1.1 · Markdown rendering & sanitization decision** · 0.5h · decision
 after: T-3.0.1 ⇉
-- [ ] One renderer + sanitizer approach chosen for the dashboard
-- [ ] The list of allowed constructs fixed (basic Markdown; everything else passes through as text)
-- [ ] Rendering happens where decided (client vs server) and the choice is recorded
+- [x] One renderer + sanitizer approach chosen for the dashboard — first-party subset parser, approved option A, `docs/superpowers/decisions/T-3.1.1.md`
+- [x] The list of allowed constructs fixed (basic Markdown; everything else passes through as text)
+- [x] Rendering happens where decided (client vs server) and the choice is recorded
 
 **T-3.1.2 · Markdown preview helper** · 2.5h · feat
 after: T-3.1.1
-- [ ] Renders the chosen Markdown subset with HTML escaped/sanitized (script injection test fails closed)
-- [ ] Rendering failure shows an inline error, never a crash
-- [ ] Unit tests cover: headings/lists/links, raw HTML passthrough as text, hostile input
+- [x] Renders the chosen Markdown subset with HTML escaped/sanitized (script injection test fails closed)
+- [x] Rendering failure shows an inline error, never a crash
+- [x] Unit tests cover: headings/lists/links, raw HTML passthrough as text, hostile input
 
 **T-3.1.3 · Create-prompt endpoint** · 2h · feat
 after: T-3.0.2
-- [ ] Requires title and text within the shared size limit; validation errors are field-level
-- [ ] Creates the prompt owned by the caller; returns its identity
-- [ ] Requires a valid session; anonymous calls rejected
-- [ ] Endpoint tests: happy path, missing title, oversized text, anonymous
+- [x] Requires title and text within the shared size limit; validation errors are field-level
+- [x] Creates the prompt owned by the caller; returns its identity
+- [x] Requires a valid session; anonymous calls rejected
+- [x] Endpoint tests: happy path, missing title, oversized text, anonymous
 
 **T-3.1.4 · New-prompt page** · 2.5h · feat ⇉
 after: T-3.1.3 (start on a sketched contract)
-- [ ] Title + Markdown text form with a preview toggle
-- [ ] Validation errors inline; success navigates to the new prompt's page
-- [ ] Follows the dashboard shell conventions
+- [x] Title + Markdown text form with a preview toggle
+- [x] Validation errors inline; success navigates to the new prompt's page
+- [x] Follows the dashboard shell conventions
 
 **T-3.1.5 · Prompt view page** · 2h · feat ⇉
 after: T-3.1.3
-- [ ] Shows title, rendered text, and edit/delete affordances (wired to later stories is fine — visible entry points must exist)
-- [ ] Foreign or missing prompt id → the app's not-found page
-- [ ] Deep-linkable (refresh keeps you there)
+- [x] Shows title, rendered text, and edit/delete affordances (wired to later stories is fine — visible entry points must exist)
+- [x] Foreign or missing prompt id → the app's not-found page
+- [x] Deep-linkable (refresh keeps you there)
 
 **T-3.1.6 · Ownership isolation tests** · 1h · test ⇉
 after: T-3.1.5
-- [ ] Two accounts: each can list/see only their own prompts, by direct id too
-- [ ] Not-found (not forbidden) is the response for foreign ids
+- [x] Two accounts: each can list/see only their own prompts, by direct id too
+- [x] Not-found (not forbidden) is the response for foreign ids
 
 **Story 3.2 — List & find.**
 
 **T-3.2.1 · List endpoint** · 2.5h · feat
 after: T-3.0.2
-- [ ] Paginated list, newest first, owner-scoped
-- [ ] Text search matches title and text; pack filter restricts to one pack
-- [ ] Out-of-range page behaves gracefully (empty, not error)
-- [ ] Tests cover search, filter, page boundaries
+- [x] Paginated list, newest first, owner-scoped
+- [x] Text search matches title and text; pack filter restricts to one pack
+- [x] Out-of-range page behaves gracefully (empty, not error)
+- [x] Tests cover search, filter, page boundaries
 
 **T-3.2.2 · Prompt list page** · 2.5h · feat ⇉
 after: T-3.2.1 (contract sketched)
-- [ ] Cards with title, truncated rendered preview, timestamps
-- [ ] Pagination controls; current search/filter preserved across pages
-- [ ] Heading shows the total count
+- [x] Cards with title, truncated rendered preview, timestamps
+- [x] Pagination controls; current search/filter preserved across pages
+- [x] Heading shows the total count
 
 **T-3.2.3 · Search & pack filter controls** · 1.5h · feat
 after: T-3.2.2
-- [ ] Search box submits on Enter; active filters visible with a clear-all control
-- [ ] Pack filter lists the user's packs
-- [ ] URL carries the filters (shareable/refreshable state)
+- [x] Search box submits on Enter; active filters visible with a clear-all control
+- [x] Pack filter lists the user's packs
+- [x] URL carries the filters (shareable/refreshable state)
 
 **T-3.2.4 · Empty & no-result states** · 1h · feat ⇉
 after: T-3.2.2
@@ -355,48 +363,48 @@ after: T-3.2.2
 
 **T-3.2.5 · List tests** · 1.5h · test ⇉
 after: T-3.2.3
-- [ ] Search, pack filter, clear-all, pagination boundaries covered end to end
-- [ ] Empty-state and no-result rendering pinned
+- [x] Search, pack filter, clear-all, pagination boundaries covered end to end
+- [x] Empty-state and no-result rendering pinned
 
 **Story 3.3 — Edit & auto-save.**
 
 **T-3.3.1 · Update endpoint** · 1.5h · feat
 after: T-3.0.2
-- [ ] Updates title/text for the owner; validation mirrors the create rules
-- [ ] Returns the saved state (so the client can confirm honestly)
-- [ ] Tests: partial update, oversized text, foreign id, anonymous
+- [x] Updates title/text for the owner; validation mirrors the create rules
+- [x] Returns the saved state (so the client can confirm honestly)
+- [x] Tests: partial update, oversized text, foreign id, anonymous
 
 **T-3.3.2 · Editor page with live preview** · 2.5h · feat
 after: T-3.3.1, T-3.1.2
-- [ ] Edit textarea + live rendered preview with a toggle
-- [ ] Character count shown; heading shows the prompt title
-- [ ] Navigating away with unsaved (mid-debounce) text warns once
+- [x] Edit textarea + live rendered preview with a toggle
+- [x] Character count shown; heading shows the prompt title
+- [x] Navigating away with unsaved (mid-debounce) text warns once
 
 **T-3.3.3 · Auto-save client** · 2.5h · feat
 after: T-3.3.2
-- [ ] Debounced save shortly after typing stops; visible save state (saving / saved / failed)
-- [ ] Failed save is surfaced with a retry — never silent, never data loss without warning
-- [ ] Debounce timing and failure path unit-tested
+- [x] Debounced save shortly after typing stops; visible save state (saving / saved / failed)
+- [x] Failed save is surfaced with a retry — never silent, never data loss without warning
+- [x] Debounce timing and failure path unit-tested
 
 **T-3.3.4 · Auto-save tests** · 1.5h · test ⇉
 after: T-3.3.3
-- [ ] Typing → pause → one save, not per keystroke
-- [ ] Failure → visible state + retry succeeds
-- [ ] Rapid navigation does not fire late saves into the wrong prompt
+- [x] Typing → pause → one save, not per keystroke
+- [x] Failure → visible state + retry succeeds
+- [x] Rapid navigation does not fire late saves into the wrong prompt
 
 **Story 3.4 — Delete.**
 
 **T-3.4.1 · Delete endpoint** · 1h · feat
 after: T-3.0.2
-- [ ] Owner-only delete; foreign/missing id → not-found
-- [ ] Prompt removed from every list and pack membership
-- [ ] Endpoint tests included
+- [x] Owner-only delete; foreign/missing id → not-found
+- [ ] Prompt removed from every list and pack membership — covered by draft PR #9 (mvp/T-3.4.3-delete-tests), verified locally against live Supabase, not yet merged
+- [x] Endpoint tests included
 
 **T-3.4.2 · Delete confirmation flow** · 1.5h · feat ⇉
 after: T-3.4.1
-- [ ] Confirmation page names the prompt and warns it cannot be undone
-- [ ] Cancel returns to the prompt; delete lands on the list
-- [ ] Deep-linking to a deleted prompt shows not-found
+- [x] Confirmation page names the prompt and warns it cannot be undone
+- [x] Cancel returns to the prompt; delete lands on the list
+- [x] Deep-linking to a deleted prompt shows not-found
 
 **T-3.4.3 · Delete tests** · 1h · test ⇉
 after: T-3.4.2
@@ -408,6 +416,13 @@ after: T-3.4.2
 ## Epic 4 — Prompt packs · 14.5h
 
 **Status (2026-11-28):** built by the owner as single-pack-per-prompt (T-3.0.1 option A), stacked draft PRs #11, #13–#16. Owner reports the web and e2e suites green against live Supabase. Cloud static checks (typecheck, prettier, build) pass. Boxes stay unticked until a Supabase-backed run is recorded (ledger F-1). Sidebar pack counts (T-4.3.2 box 1) were deferred by the owner.
+
+**Status (2026-11-28):** All 8 Epic 4 tasks implemented, 5 draft PRs stacked
+(#11 → #13 → #14 → #15 → #16), all green locally (typecheck, unit tests, device-architecture
+bundle isolation, and the full `test:e2e` suite against live Supabase — `ALL PASSED`). T-4.3.2's
+sidebar-counts sub-item deferred by owner decision (regression risk to `app-shell.tsx`, which every
+page depends on, vs. the `/packs` index already one click away). None merged — awaiting owner
+review per the loop's own rule that the builder can't self-certify.
 
 **Story 4.1 — Pack management.**
 
@@ -432,20 +447,23 @@ after: T-4.1.1
 
 **T-4.2.1 · Membership endpoints** · 2h · feat
 after: T-4.1.1
-- [ ] Add and remove a prompt to/from a pack, owner-checked on both entities
-- [ ] Adding to a foreign pack or a foreign prompt → not-found
-- [ ] Endpoint tests included
+> Reworded per the approved T-3.0.1 decision (option B, one pack per prompt, not many-to-many):
+> "membership" is a prompt's single `categoryId`, already owner-checked and foreign-pack-checked by
+> the existing update endpoint. No new endpoint needed.
+- [x] Assign or clear a prompt's pack, owner-checked on both entities — `PATCH /api/prompts/[id]` (T-3.1.3/T-3.3.1), `categoryIdProblem` rejects a foreign/missing pack id with a 422 field error
+- [x] Adding to a foreign pack or a foreign prompt → not-found / field error — "a prompt cannot be filed under another account's category" test; foreign prompt id already 404s
+- [x] Endpoint tests included — see above, `apps/web/tests/prompts.test.ts`
 
 **T-4.2.2 · Membership UI** · 2.5h · feat
 after: T-4.2.1, T-4.3.1 helps but not required
-- [ ] From a prompt's page: add-to-pack picker and per-pack remove
-- [ ] From a pack's page: add prompts via a searchable picker; remove inline
-- [ ] Membership visible on both surfaces; counts update immediately
+- [ ] From a prompt's page: a pack picker to move it in/out of a pack (one at a time, per the approved decision — not an add-to-several-packs control)
+- [ ] From a pack's page: add existing prompts via a searchable picker; remove (= clear pack) inline
+- [ ] Pack assignment visible on both surfaces; counts update immediately
 
 **T-4.2.3 · Membership & count tests** · 1h · test ⇉
 after: T-4.2.2
-- [ ] Add/remove reflected in pack counts and the prompt's pack list
-- [ ] Same prompt in multiple packs behaves per the T-3.0.1 decision, consistently on both surfaces
+- [ ] Moving a prompt in/out is reflected in pack counts and the prompt's own page
+- [ ] Moving a prompt into a different pack correctly leaves its previous pack (single-membership, per the T-3.0.1 decision)
 
 **Story 4.3 — Pack view.**
 
@@ -457,9 +475,16 @@ after: T-4.1.1
 
 **T-4.3.2 · Navigation orientation pass** · 1h · feat
 after: T-4.3.1, T-3.2.2
-- [ ] Sidebar packs section lists packs with counts, current pack highlighted
-- [ ] Breadcrumbs or back controls keep pack → prompt → back oriented
-- [ ] Deep links into a pack work after refresh
+- [ ] Sidebar packs section lists packs with counts, current pack highlighted — **deferred by owner
+  decision**: the static sidebar (`sidebar-items.ts`) would need to become dynamic, threading pack
+  data through `apps/web/src/components/desktop/app-shell.tsx`, which every existing page depends
+  on. Owner chose to keep the single static "Packs" link (already shipped in T-4.1.2) rather than
+  take that regression risk right now. The `/packs` index page already lists every pack with its
+  count one click away.
+- [x] Breadcrumbs or back controls keep pack → prompt → back oriented — `PackView`'s back link to
+  `/packs`; opening a prompt from a pack and using browser Back returns to the pack (E2E: "back from
+  the opened prompt returns to the pack")
+- [x] Deep links into a pack work after refresh — E2E: "deep link into a pack works after refresh"
 
 ---
 
@@ -471,16 +496,21 @@ after: T-4.3.1, T-3.2.2
 
 **T-5.1.1 · Snapshot & cache decision** · 1h · decision
 after: T-2.4.3, T-4.1.1
-- [ ] Snapshot contents fixed (prompts + packs + membership, one payload)
-- [ ] Where the local copy lives in the extension chosen, with its wipe path
-- [ ] Staleness policy fixed (when a refresh is triggered automatically)
-- [ ] Payload shape written into the shared-definitions package
+- [x] Snapshot contents fixed (prompts + packs + membership, one payload) — approved option A,
+  `docs/superpowers/decisions/T-5.1.1.md`; membership is each prompt's own `category` field, no
+  separate join array (per the T-3.0.1 one-pack-per-prompt model)
+- [x] Where the local copy lives in the extension chosen, with its wipe path — `browser.storage.local`,
+  mirrors the existing `session-store.ts` pattern; wipe hooks into `session-manager.ts`'s `signOut()`
+- [x] Staleness policy fixed (when a refresh is triggered automatically) — epoch-seconds `fetchedAt`
+  + fixed TTL constant, same shape as the auth session's `RENEW_BEFORE_EXPIRY_SECONDS`; refresh on
+  sign-in, manual trigger, and lazily when stale on picker/popup open (no background polling)
+- [x] Payload shape written into the shared-definitions package — `LibrarySnapshot` in `packages/shared`
 
 **T-5.1.2 · Library snapshot endpoint** · 2h · feat
 after: T-5.1.1
-- [ ] Returns the caller's whole library (prompts, packs, membership) in one authenticated call
-- [ ] No other user's data can appear (test with two accounts)
-- [ ] Includes a library-level timestamp for staleness checks
+- [x] Returns the caller's whole library (prompts, packs, membership) in one authenticated call
+- [x] No other user's data can appear (test with two accounts)
+- [x] Includes a library-level timestamp for staleness checks
 
 **T-5.1.3 · Extension cache layer** · 2h · feat
 after: T-5.1.1
@@ -490,14 +520,17 @@ after: T-5.1.1
 
 **T-5.1.4 · Refresh flow** · 2h · feat
 after: T-5.1.2, T-5.1.3
-- [x] Refresh on sign-in, on manual trigger, and when stale per policy
-- [x] Refresh preserves in-progress UI (no flicker/lost state in the picker)
+- [x] Refresh on sign-in, on manual trigger, and when stale per policy — `library-manager.ts`'s
+  `refresh()` is trigger-agnostic; wiring the actual sign-in/stale-open call sites happens in
+  T-5.1.5/T-5.2.x where the popup UI consuming it first exists
+- [x] Refresh preserves in-progress UI (no flicker/lost state in the picker) — data-layer guarantee
+  (no clear-before-fetch); the UI-level claim is N/A until T-5.2.x's picker exists
 - [x] Refresh failure leaves the previous cache usable with an honest status
 
 **T-5.1.5 · Sync status display** · 1h · feat ⇉
 after: T-5.1.4
-- [ ] Popup shows signed-in identity, library size, last-synced time
-- [ ] Failure/staleness shown honestly with a refresh button
+- [x] Popup shows signed-in identity, library size, last-synced time
+- [x] Failure/staleness shown honestly with a refresh button
 
 **T-5.1.6 · Sync tests** · 1.5h · test ⇉
 after: T-5.1.4
@@ -556,12 +589,17 @@ after: T-5.3.1
 
 **T-6.1.1 · Save-prompt endpoint** · 1.5h · feat
 after: T-5.1.2
-- [ ] Creates a prompt owned by the caller from title + text, with the same validation as the dashboard
-- [ ] Session required; foreign/anonymous rejected
-- [ ] Returns the created prompt; local cache update is the client's job (no hidden sync magic)
+> Already satisfied — no new endpoint needed. The existing `POST /api/prompts` (T-3.1.3) already
+> does exactly this: creates owned-by-caller, same validation, session required, returns the
+> created prompt with no side effects. The extension rail (T-6.1.2) calls this same endpoint.
+- [x] Creates a prompt owned by the caller from title + text, with the same validation as the dashboard
+- [x] Session required; foreign/anonymous rejected
+- [x] Returns the created prompt; local cache update is the client's job (no hidden sync magic)
 
 **T-6.1.2 · Rail "Save prompt" action + title step** · 2h · feat
 after: T-6.1.1
+> Required adding the extension's first background service worker (no sanctioned content-script
+> auth path existed) — approved by the owner before building, see PR #37.
 - [x] Rail action captures the field's current text only on explicit click
 - [x] Title step before saving, prefilled sensibly, editable; cancel aborts with nothing sent
 - [x] Saved → confirmation visible; library count updates

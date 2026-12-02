@@ -1,9 +1,19 @@
+import { API_ORIGIN } from "../account/api-origin";
+import { hasStoredSession, onStoredSessionChanged } from "../account/session-store";
+import { createLibraryCache } from "../library/library-cache.ts";
+import { createBrowserSnapshotStore } from "../library/snapshot-store.ts";
+import {
+  clearFirstSaveNotice,
+  hasShownFirstSaveNotice,
+  markFirstSaveNoticeShown,
+} from "../prompts/first-save-notice.ts";
 import { performActionWithRealProviders } from "./action-router";
-import { placeRail, placeWindow } from "./anchor";
+import { placePicker, placeRail, placeWindow } from "./anchor";
 import { PromptizerChip } from "./chip";
 import {
   currentResult,
   initialChipState,
+  LIBRARY_ORIGIN,
   reduceChipState,
   UNDO_WINDOW_MS,
   type ChipEvent,
@@ -13,14 +23,22 @@ import {
 import { getEditorText, isContentEditableElement, resolveEditableTarget } from "./editor-detector";
 import { disableGlobally, isGloballyEnabled, onGlobalEnabledChanged } from "./global-enabled";
 import { evictWarmSessions, prepareNano, prewarmNano, type NanoAvailability } from "./nano";
-import { presentResult } from "./present-result";
+import { describeWriteFailure, OFFLINE_SAVE_MESSAGE, presentResult } from "./present-result";
+import { PromptPicker } from "./prompt-picker";
 import { ActionRail } from "./rail";
 import { ResultWindow } from "./result-window";
+import type { SaveOutcome } from "./result-window";
+import { pushPromptDelete, pushPromptEdit, requestSavePrompt } from "./save-prompt-request.ts";
 import type { ActionId, ActionSource, RefineResult } from "./action-types";
 import { writeEditorText } from "./write-editor";
+import type { PromptDeleteResponse, PromptEdit, PromptWriteResponse } from "../prompts/save-prompt-message.ts";
+import type { Prompt } from "@promptizer/shared";
 
 const FOCUS_OUT_GRACE_MS = 120;
+const UNSYNCED_FETCHED_AT = 0;
 const COPY_FLASH_MS = 1200;
+const RAIL_BASE_ITEM_COUNT = 6;
+const MY_PROMPTS_URL = `${API_ORIGIN}/prompts`;
 
 export interface ChipControllerOptions {
   performAction?: (action: ActionId, text: string) => Promise<RefineResult>;
@@ -34,8 +52,8 @@ interface AppliedDraft {
   originalText: string;
 }
 
-function railItemCount(hasHistory: boolean): number {
-  return hasHistory ? 7 : 6;
+function railItemCount(hasHistory: boolean, signedIn: boolean): number {
+  return RAIL_BASE_ITEM_COUNT + Number(hasHistory) + Number(signedIn) * 2;
 }
 
 export function startChipController(options: ChipControllerOptions = {}): () => void {
@@ -47,6 +65,8 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
   let state: ChipState = initialChipState;
   let context: "chat" | "editor" = "chat";
   let globallyEnabled = true;
+  let signedIn = false;
+  let signedInChangeCount = 0;
   let focusedEditor: HTMLElement | null = null;
   let pendingEditor: HTMLElement | null = null;
   let appliedDraft: AppliedDraft | null = null;
@@ -60,6 +80,8 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     onSelectLeaf: (action) => runAction(action, "text"),
     onToggleGroup: (group) => dispatch({ type: "group-toggled", group }),
     onRecentOpened: () => dispatch({ type: "recent-opened" }),
+    onSavePromptOpened: () => openSavePrompt(),
+    onMyPromptsOpened: () => openPicker(),
     onTurnOff: () => turnOff(),
   });
   const resultWindow = new ResultWindow({
@@ -75,6 +97,15 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     onReplace: () => applySuggestion(),
     onRetry: () => retry(),
     onClose: () => closeWindow(),
+    onSaveCancel: () => closeWindow(),
+    onSaveConfirm: (title) => confirmSavePrompt(title),
+  });
+  const picker = new PromptPicker({
+    onPick: (prompt) => insertPrompt(prompt.title, prompt.text),
+    onOpenDashboard: () => openDashboard(),
+    onClose: () => closeWindow(),
+    onSaveEdit: (id, changes) => saveLibraryEdit(id, changes),
+    onDelete: (id) => deleteLibraryPrompt(id),
   });
   const chip = new PromptizerChip(
     () => dispatch({ type: "chip-clicked" }),
@@ -83,6 +114,7 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
   );
   chip.attachRail(rail.node());
   chip.attachWindow(resultWindow.node());
+  chip.attachWindow(picker.node());
   chip.mount();
 
   const resizeObserver = new ResizeObserver(() => updatePosition());
@@ -107,7 +139,15 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
       rail.focusFirstItem();
       return;
     }
-    if (state.view.kind === "result" && event.type === "outcome-arrived") {
+    if (state.view.kind === "picker") {
+      picker.focusSearch();
+      return;
+    }
+    if (state.view.kind === "saving") {
+      resultWindow.focusTitle();
+      return;
+    }
+    if (state.view.kind === "result" && (event.type === "outcome-arrived" || event.type === "prompt-picked")) {
       resultWindow.focusPrimary();
       return;
     }
@@ -121,8 +161,9 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     chip.setLoading(state.view.kind === "loading" || state.view.kind === "preparing");
     chip.setProgress(state.view.kind === "preparing" ? state.view.percent : null);
     chip.setUndoVisible(state.replaced);
-    rail.render(state.view, context, state.results.length > 0);
+    rail.render(state.view, context, state.results.length > 0, signedIn, navigator.onLine);
     resultWindow.render(state);
+    picker.render(state.view.kind === "picker");
     updatePosition();
   }
 
@@ -135,8 +176,10 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     if (state.view.kind === "rail") {
       chip.applyPanelPlacement(
         rail.node(),
-        placeRail(chip.anchorRect(), railItemCount(state.results.length > 0), viewport),
+        placeRail(chip.anchorRect(), railItemCount(state.results.length > 0, signedIn), viewport),
       );
+    } else if (state.view.kind === "picker") {
+      chip.applyPanelPlacement(picker.node(), placePicker(chip.anchorRect(), viewport));
     } else if (state.view.kind !== "closed") {
       chip.applyPanelPlacement(resultWindow.node(), placeWindow(chip.anchorRect(), viewport));
     }
@@ -145,6 +188,9 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
   function handleEscape(): void {
     if (state.view.kind === "editing") {
       dispatch({ type: "edit-discarded" });
+      return;
+    }
+    if (state.view.kind === "picker" && picker.handleEscape()) {
       return;
     }
     if (state.view.kind === "rail" && state.view.openGroup !== null) {
@@ -209,6 +255,107 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     dispatch({ type: "dismissed" });
     chip.hide();
     void disableGlobally();
+  }
+
+  function openDashboard(): void {
+    window.open(MY_PROMPTS_URL, "_blank", "noopener");
+    dispatch({ type: "dismissed" });
+    chip.focusTrigger();
+  }
+
+  function openPicker(): void {
+    generation += 1;
+    dispatch({ type: "picker-opened" });
+  }
+
+  function openSavePrompt(): void {
+    const editor = anchorEditor();
+    if (editor === null || !navigator.onLine) {
+      return;
+    }
+    const draft = getEditorText(editor).trim();
+    generation += 1;
+    dispatch({ type: "save-opened", draft });
+  }
+
+  async function confirmSavePrompt(title: string): Promise<SaveOutcome> {
+    if (state.view.kind !== "saving") {
+      return { ok: false, message: "Something went wrong. Please try again.", recovery: "blocked" };
+    }
+    if (!navigator.onLine) {
+      return { ok: false, message: OFFLINE_SAVE_MESSAGE, recovery: "retry" };
+    }
+    const signedInChangeCountAtRequest = signedInChangeCount;
+    const result = await requestSavePrompt({ title, text: state.view.draft });
+    if (!result.ok) {
+      return { ok: false, ...describeWriteFailure(result, navigator.onLine) };
+    }
+    const showFirstSaveNotice = await keepSavedPromptLocally(result.prompt, signedInChangeCountAtRequest);
+    return { ok: true, showFirstSaveNotice };
+  }
+
+  async function saveLibraryEdit(id: string, changes: PromptEdit): Promise<PromptWriteResponse> {
+    if (!navigator.onLine) {
+      return { ok: false, kind: "retryable", message: OFFLINE_SAVE_MESSAGE };
+    }
+    const signedInChangeCountAtRequest = signedInChangeCount;
+    return pushPromptEdit(id, changes, () => isSameAccountSignedIn(signedInChangeCountAtRequest));
+  }
+
+  async function deleteLibraryPrompt(id: string): Promise<PromptDeleteResponse> {
+    if (!navigator.onLine) {
+      return { ok: false, kind: "retryable", message: OFFLINE_SAVE_MESSAGE };
+    }
+    const signedInChangeCountAtRequest = signedInChangeCount;
+    return pushPromptDelete(id, () => isSameAccountSignedIn(signedInChangeCountAtRequest));
+  }
+
+  async function isSameAccountSignedIn(signedInChangeCountAtRequest: number): Promise<boolean> {
+    return signedInChangeCount === signedInChangeCountAtRequest && (await hasStoredSession());
+  }
+
+  async function keepSavedPromptLocally(prompt: Prompt, signedInChangeCountAtRequest: number): Promise<boolean> {
+    if (!(await isSameAccountSignedIn(signedInChangeCountAtRequest))) {
+      return false;
+    }
+    const cache = createLibraryCache(createBrowserSnapshotStore());
+    const current = await cache.read();
+    await cache.save({
+      prompts: [prompt, ...current.prompts],
+      packs: current.packs,
+      fetchedAt: current.fetchedAt ?? UNSYNCED_FETCHED_AT,
+    });
+    const showFirstSaveNotice = !(await hasShownFirstSaveNotice());
+    if (showFirstSaveNotice) {
+      await markFirstSaveNoticeShown();
+    }
+    if (!(await isSameAccountSignedIn(signedInChangeCountAtRequest))) {
+      await Promise.all([cache.clear(), clearFirstSaveNotice()]);
+      return false;
+    }
+    return showFirstSaveNotice;
+  }
+
+  function countSignedInChange(nextSignedIn: boolean): void {
+    signedInChangeCount += 1;
+    setSignedIn(nextSignedIn);
+  }
+
+  function handleConnectivityChange(): void {
+    rail.syncSavePromptAvailability(navigator.onLine);
+    resultWindow.syncSaveAvailability(navigator.onLine);
+  }
+
+  function setSignedIn(nextSignedIn: boolean): void {
+    if (signedIn === nextSignedIn) {
+      return;
+    }
+    signedIn = nextSignedIn;
+    if (!signedIn && state.view.kind === "picker") {
+      dispatch({ type: "dismissed" });
+      return;
+    }
+    render();
   }
 
   function setGloballyEnabled(enabled: boolean): void {
@@ -277,9 +424,21 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     return performAction(action, text);
   }
 
+  function insertPrompt(title: string, text: string): void {
+    const editor = anchorEditor();
+    if (editor === null || !document.contains(editor)) {
+      closeWindow();
+      return;
+    }
+    generation += 1;
+    pendingEditor = editor;
+    resizeObserver.observe(editor);
+    dispatch({ type: "prompt-picked", id: String(++resultIdCounter), title, text });
+  }
+
   function regenerate(): void {
     const entry = currentResult(state);
-    if (entry === null) {
+    if (entry === null || entry.action === LIBRARY_ORIGIN) {
       return;
     }
     runAction(entry.action, "text");
@@ -429,6 +588,8 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
   document.addEventListener("click", handleDocumentClick, true);
   document.addEventListener("scroll", handleScrollOrResize, true);
   window.addEventListener("resize", handleScrollOrResize);
+  window.addEventListener("online", handleConnectivityChange);
+  window.addEventListener("offline", handleConnectivityChange);
 
   render();
 
@@ -439,6 +600,8 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
 
   const unsubscribeGlobalEnabled = onGlobalEnabledChanged(setGloballyEnabled);
   void isGloballyEnabled().then(setGloballyEnabled);
+  const unsubscribeStoredSession = onStoredSessionChanged(countSignedInChange);
+  void hasStoredSession().then(setSignedIn);
 
   return function stopChipController(): void {
     if (blurHandle !== undefined) {
@@ -449,11 +612,14 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     }
     clearUndoWindow();
     unsubscribeGlobalEnabled();
+    unsubscribeStoredSession();
     document.removeEventListener("focusin", handleFocusIn, true);
     document.removeEventListener("focusout", handleFocusOut, true);
     document.removeEventListener("click", handleDocumentClick, true);
     document.removeEventListener("scroll", handleScrollOrResize, true);
     window.removeEventListener("resize", handleScrollOrResize);
+    window.removeEventListener("online", handleConnectivityChange);
+    window.removeEventListener("offline", handleConnectivityChange);
     mutationObserver.disconnect();
     resizeObserver.disconnect();
     releaseWarmSessions();

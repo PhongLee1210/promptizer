@@ -1,6 +1,8 @@
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
+import { CONFLICT_ERROR_CODE } from "@promptizer/shared";
 import type {
   CategorySummary,
+  ConflictErrorBody,
   Prompt,
   PromptChanges,
   PromptDraft,
@@ -36,6 +38,7 @@ const UNAUTHENTICATED_ERROR_CODES = new Set(["PGRST301", "PGRST302", "PGRST303"]
 const NOT_FOUND_ERROR_CODES = new Set(["22P02", "PGRST116"]);
 const FOREIGN_KEY_VIOLATION = "23503";
 const RANGE_NOT_SATISFIABLE = "PGRST103";
+const STALE_WRITE_MESSAGE = "This prompt was updated elsewhere.";
 const UNKNOWN_CATEGORY = fail(422, "validation_failed", "Please fix the highlighted fields.", {
   categoryId: "Choose one of your categories.",
 });
@@ -149,12 +152,18 @@ export async function updatePrompt(accessToken: string, id: string, changes: Pro
   if (!current.data) {
     return PROMPT_NOT_FOUND;
   }
-  const touched = await client.from("prompt").update(promptRowChanges(changes)).eq("id", id).select("id").maybeSingle();
+  let rowUpdate = client.from("prompt").update(promptRowChanges(changes)).eq("id", id);
+  if (changes.baseUpdatedAt !== undefined) {
+    rowUpdate = rowUpdate
+      .gte("updated_at", changes.baseUpdatedAt)
+      .lt("updated_at", oneMillisecondAfter(changes.baseUpdatedAt));
+  }
+  const touched = await rowUpdate.select("id").maybeSingle();
   if (touched.error) {
     return failureForDatabaseError(touched);
   }
   if (!touched.data) {
-    return PROMPT_NOT_FOUND;
+    return changes.baseUpdatedAt === undefined ? PROMPT_NOT_FOUND : refuseStaleWrite(accessToken, id);
   }
   if (changes.text !== undefined) {
     const versions = (current.data as { prompt_version: { version_number: number }[] }).prompt_version;
@@ -168,6 +177,19 @@ export async function updatePrompt(accessToken: string, id: string, changes: Pro
     }
   }
   return findPrompt(accessToken, id);
+}
+
+function oneMillisecondAfter(timestamp: string): string {
+  return new Date(Date.parse(timestamp) + 1).toISOString();
+}
+
+async function refuseStaleWrite(accessToken: string, id: string): Promise<Outcome<Prompt>> {
+  const current = await findPrompt(accessToken, id);
+  if (!current.ok) {
+    return current;
+  }
+  const body: ConflictErrorBody = { code: CONFLICT_ERROR_CODE, message: STALE_WRITE_MESSAGE, current: current.value };
+  return { ok: false, failure: { status: 409, body } };
 }
 
 function promptRowChanges(changes: PromptChanges): {
@@ -334,6 +356,18 @@ export async function listPrompts(accessToken: string, query: PromptListQuery): 
   }
   const client = createUserClient(accessToken);
   return query.query || query.tag ? listFilteredByText(client, query) : listUnfilteredByText(client, query);
+}
+
+export async function listAllPrompts(accessToken: string): Promise<Outcome<Prompt[]>> {
+  const client = createUserClient(accessToken);
+  const rows = await selectAllRows<PromptRow>(() =>
+    client
+      .from("prompt")
+      .select(PROMPT_COLUMNS)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false }),
+  );
+  return rows.ok ? succeed(rows.value.map(toPrompt)) : rows;
 }
 
 export async function listCategories(accessToken: string): Promise<Outcome<CategorySummary[]>> {
