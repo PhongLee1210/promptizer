@@ -179,9 +179,7 @@ function setupActivity(percent: number): HTMLElement {
       el("span", { class: "pz-body-strong" }, ["Preparing Gemini Nano"]),
       el("span", { class: "pz-caption pz-text-muted pz-num" }, [`${percent}%`]),
     ]),
-    el("div", { class: "pz-progress-track" }, [
-      el("div", { class: "pz-progress-fill", style: `width: ${percent}%` }),
-    ]),
+    el("div", { class: "pz-progress-track" }, [el("div", { class: "pz-progress-fill", style: `width: ${percent}%` })]),
   ]);
 }
 
