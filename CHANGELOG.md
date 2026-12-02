@@ -13,12 +13,15 @@ curated, human-written history.
 
 - Dependabot configuration for npm and GitHub Actions updates.
 - `docs/architecture.md`, `docs/features.md`, `docs/README.md` and `CONTRIBUTING.md`.
+- Paste-ready Chrome Web Store permission declarations for the account features, in the release checklist.
 
 ### Fixed
 
 - README and release notes documented a `Ctrl`/`Cmd`+`Shift`+`Y` shortcut and an 8-character minimum,
   neither of which exists in the build.
 - The popup's Help link pointed at a README anchor that was never there.
+- README claimed the extension makes no network requests at all; it now explains that only sign-in
+  details and deliberately saved prompts go to the one Promptizer service.
 
 ## [0.1.2] - 2026-11-21
 
