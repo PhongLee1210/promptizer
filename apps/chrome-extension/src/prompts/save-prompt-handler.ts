@@ -39,6 +39,9 @@ async function sendWithAccessToken<Value>(
   if (sent.error.kind === "validation") {
     return { ok: false, kind: "validation", message: sent.error.message, fields: sent.error.fields };
   }
+  if (sent.error.kind === "conflict") {
+    return { ok: false, kind: "conflict", message: sent.error.message, current: sent.error.current };
+  }
   return { ok: false, kind: sent.error.kind, message: sent.error.message };
 }
 

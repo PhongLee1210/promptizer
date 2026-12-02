@@ -296,6 +296,11 @@ await runCase("prompt-picker", async (page, check, browser) => {
     ...promptFixture("prompt-1", "Weekly summary (server)", WORK_PACK),
     text: "Weekly report text",
   };
+  const bugTriageServerCopy = {
+    ...promptFixture("prompt-3", "Bug triage", null),
+    text: "Server text from the dashboard",
+    updatedAt: new Date(Date.now() + 60_000).toISOString(),
+  };
   const api = await mockPromptApi(browser, (request) => {
     if (request.method === "DELETE") {
       return { status: 204, body: null };
@@ -304,6 +309,14 @@ await runCase("prompt-picker", async (page, check, browser) => {
       return { status: 404, body: { code: "not_found", message: "Prompt not found." } };
     }
     const changes = JSON.parse(request.postData ?? "{}");
+    if (request.url.endsWith("/api/prompts/prompt-3")) {
+      return changes.baseUpdatedAt === bugTriageServerCopy.updatedAt
+        ? { status: 200, body: { ...bugTriageServerCopy, text: changes.text ?? bugTriageServerCopy.text } }
+        : {
+            status: 409,
+            body: { code: "conflict", message: "This prompt was updated elsewhere.", current: bugTriageServerCopy },
+          };
+    }
     if (changes.text === "rejected draft") {
       return {
         status: 422,
@@ -354,7 +367,7 @@ await runCase("prompt-picker", async (page, check, browser) => {
     "the edit is pushed as a PATCH with only the changed title",
     patch?.method === "PATCH" &&
       patch.url.endsWith("/api/prompts/prompt-1") &&
-      patch.body === '{"title":"Weekly summary"}',
+      patch.body === JSON.stringify({ title: "Weekly summary", baseUpdatedAt: FULL_LIBRARY.prompts[0].updatedAt }),
     JSON.stringify(patch),
   );
   const { [LIBRARY_STORAGE_KEY]: editedCache } = await readStorage(browser, [LIBRARY_STORAGE_KEY]);
@@ -445,6 +458,49 @@ await runCase("prompt-picker", async (page, check, browser) => {
   );
   await page.keyboard.press("Escape");
   check("the prompt deleted elsewhere leaves the picker", !(await isShown(page, "Standup notes", 300)));
+  await page.keyboard.press("Escape");
+
+  await openPicker(page);
+  await page.keyboard.type("bug");
+  await clickWhenAttached(page, 'aria/Edit selected prompt[role="button"]');
+  await page.waitForSelector('aria/Prompt title[role="textbox"]', { timeout: 5000 });
+  const staleTextField = await page.waitForSelector('aria/Prompt text[role="textbox"]');
+  await staleTextField.evaluate((area) => area.select());
+  await staleTextField.type("my local edit");
+  const requestsBeforeConflict = api.requests.length;
+  await clickWhenAttached(page, 'aria/Save changes[role="button"]');
+  const savedVersion = await page.waitForSelector('aria/Saved version[role="region"]', { timeout: 5000 });
+  const staleWrite = JSON.parse(api.requests[requestsBeforeConflict]?.body ?? "{}");
+  const { [LIBRARY_STORAGE_KEY]: conflictCache } = await readStorage(browser, [LIBRARY_STORAGE_KEY]);
+  check(
+    "a stale edit is refused, shows the saved version and keeps the typed text",
+    (await previewShows(page, "Saved version: \u201cBug triage\u201d")) &&
+      (await previewShows(page, "Server text from the dashboard")) &&
+      (await staleTextField.evaluate((area) => area.value)) === "my local edit" &&
+      (await focusedLabel(savedVersion)) === "Saved version" &&
+      staleWrite.baseUpdatedAt === FULL_LIBRARY.prompts[2].updatedAt,
+    JSON.stringify(staleWrite),
+  );
+  check(
+    "the refusal updates the cache to the server copy instead of the stale edit",
+    conflictCache?.prompts?.find((prompt) => prompt.id === "prompt-3")?.text === "Server text from the dashboard",
+  );
+  check(
+    "the refusal offers a deliberate choice between saving mine and keeping the saved version",
+    (await isShown(page, 'Save my version[role="button"]')) &&
+      (await isShown(page, 'Keep saved version[role="button"]')),
+  );
+  await clickWhenAttached(page, 'aria/Save my version[role="button"]');
+  check("saving deliberately after review returns to the list", await isShown(page, "Bug triage", 5000));
+  const deliberateWrite = JSON.parse(api.requests[requestsBeforeConflict + 1]?.body ?? "{}");
+  const { [LIBRARY_STORAGE_KEY]: resolvedCache } = await readStorage(browser, [LIBRARY_STORAGE_KEY]);
+  check(
+    "the deliberate retry is based on the reviewed server copy and lands in the cache",
+    deliberateWrite.baseUpdatedAt === bugTriageServerCopy.updatedAt &&
+      deliberateWrite.text === "my local edit" &&
+      resolvedCache?.prompts?.find((prompt) => prompt.id === "prompt-3")?.text === "my local edit",
+    JSON.stringify(deliberateWrite),
+  );
   await page.keyboard.press("Escape");
   await api.client.detach();
 
@@ -548,7 +604,8 @@ await runCase("prompt-picker", async (page, check, browser) => {
   check(
     "the retried edit re-sends the same change and the cache reflects the server",
     retriedEdits.length === 2 &&
-      retriedEdits.every((body) => body === '{"title":"Standup agenda"}') &&
+      retriedEdits.every((body) => body === retriedEdits[0]) &&
+      JSON.parse(retriedEdits[0] ?? "{}").title === "Standup agenda" &&
       cacheAfterEditRetry?.prompts?.find((prompt) => prompt.id === "prompt-2")?.title === "Standup agenda (server)",
     JSON.stringify(retriedEdits),
   );

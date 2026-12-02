@@ -31,7 +31,7 @@ export const ACTION_COPY: Record<ActionId, ActionCopy> = {
   direct: { label: "Direct", busyLabel: "Rewriting", resultTitle: "Direct tone" },
 };
 
-export type WriteFailureRecovery = "retry" | "fix-input" | "blocked";
+export type WriteFailureRecovery = "retry" | "fix-input" | "review" | "blocked";
 
 export interface WriteFailureNotice {
   message: string;
@@ -51,6 +51,8 @@ export function describeWriteFailure(failure: PromptWriteFailure, online: boolea
       return { message: failure.message, recovery: "blocked" };
     case "validation":
       return { message: failure.message, recovery: "fix-input" };
+    case "conflict":
+      return { message: failure.message, recovery: "review" };
   }
 }
 

@@ -36,6 +36,7 @@ const TEXT_ERROR_ID = "pz-picker-text-error";
 const DELETE_QUESTION_ID = "pz-picker-delete-question";
 const DELETE_WARNING = "This permanently deletes the prompt and its text. This can't be undone.";
 const DELETING_STATUS = "Deleting…";
+const SAVED_VERSION_ID = "pz-picker-saved-version";
 
 export const PICKER_STYLE = `
   .pz-picker {
@@ -166,6 +167,34 @@ export const PICKER_STYLE = `
   .pz-picker__message--error {
     color: var(--pz-color-text-critical-default);
   }
+  .pz-picker__saved {
+    flex: none;
+    max-height: 35%;
+    overflow-y: auto;
+    padding: 4px 8px;
+    border-radius: 7px;
+    border: 1px dashed var(--pz-color-border-base-muted);
+    font-size: 11px;
+    line-height: 1.4;
+    scrollbar-width: thin;
+  }
+  .pz-picker__saved[hidden] {
+    display: none;
+  }
+  .pz-picker__saved:focus-visible {
+    outline: 1px solid var(--pz-color-fill-brand-default);
+  }
+  .pz-picker__saved-title {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .pz-picker__saved-text {
+    margin: 2px 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--pz-color-text-base-subdued);
+  }
   .pz-picker__question {
     margin: 0;
     font-size: 12px;
@@ -202,11 +231,34 @@ function matchesQuery(prompt: Prompt, query: string): boolean {
   return prompt.title.toLocaleLowerCase().includes(query);
 }
 
-function changedFields(prompt: Prompt, title: string, text: string): PromptEdit {
+function changedFields(base: Prompt, title: string, text: string): PromptEdit {
   return {
-    ...(title !== prompt.title ? { title } : {}),
-    ...(text !== prompt.text ? { text } : {}),
+    ...(title !== base.title ? { title } : {}),
+    ...(text !== base.text ? { text } : {}),
+    baseUpdatedAt: base.updatedAt,
   };
+}
+
+function savedVersionNote(): HTMLDivElement {
+  const note = document.createElement("div");
+  note.className = "pz-picker__saved";
+  note.id = SAVED_VERSION_ID;
+  note.setAttribute("role", "region");
+  note.setAttribute("aria-label", "Saved version");
+  note.tabIndex = 0;
+  note.hidden = true;
+  return note;
+}
+
+function showSavedVersion(note: HTMLDivElement, current: Prompt): void {
+  const heading = document.createElement("p");
+  heading.className = "pz-picker__saved-title";
+  heading.textContent = `Saved version: “${current.title}”`;
+  const body = document.createElement("p");
+  body.className = "pz-picker__saved-text";
+  body.textContent = current.text;
+  note.replaceChildren(heading, body);
+  note.hidden = false;
 }
 
 function panelMessage(id: string | null, isError: boolean): HTMLParagraphElement {
@@ -599,7 +651,9 @@ export class PromptPicker {
     const formError = panelMessage(null, true);
     formError.setAttribute("role", "alert");
     const offlineNote = offlineWriteNote();
-    this.panel.append(titleInput, titleError, textArea, textError, formError, offlineNote);
+    const savedVersion = savedVersionNote();
+    this.panel.append(titleInput, titleError, textArea, textError, savedVersion, formError, offlineNote);
+    let base = prompt;
 
     const cancelButton = button("close", null, "Cancel edit", () => this.returnToList(prompt.id));
     const saveButton = button("check", null, "Save changes", () => void save(), "primary");
@@ -618,7 +672,7 @@ export class PromptPicker {
       if (editing.isSaving || editing.isBlocked || !navigator.onLine) {
         return;
       }
-      const changes = changedFields(prompt, titleInput.value.trim(), textArea.value);
+      const changes = changedFields(base, titleInput.value.trim(), textArea.value);
       if (changes.title === undefined && changes.text === undefined) {
         this.returnToList(prompt.id);
         return;
@@ -644,6 +698,28 @@ export class PromptPicker {
       }
       const failure = describeWriteFailure(response, navigator.onLine);
       editing.isBlocked = failure.recovery === "blocked";
+      if (response.kind === "conflict") {
+        const current = response.current;
+        if (titleInput.value.trim() === base.title) {
+          titleInput.value = current.title;
+        }
+        if (textArea.value === base.text) {
+          textArea.value = current.text;
+        }
+        base = current;
+        this.library = {
+          prompts: this.library.prompts.map((cached) => (cached.id === current.id ? current : cached)),
+          packs: this.library.packs,
+        };
+        showSavedVersion(savedVersion, current);
+        formError.textContent = failure.message;
+        relabelButton(saveButton, "check", "Save my version");
+        relabelButton(cancelButton, "close", "Keep saved version");
+        saveButton.disabled = !navigator.onLine;
+        cancelButton.disabled = false;
+        savedVersion.focus();
+        return;
+      }
       if (response.kind === "not_found") {
         this.library = withoutPrompt(this.library, prompt.id);
       }
