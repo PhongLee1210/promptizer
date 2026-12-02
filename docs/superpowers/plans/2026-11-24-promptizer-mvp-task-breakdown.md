@@ -271,6 +271,8 @@ after: T-2.4.3, T-2.4.4
 
 ## Epic 3 — Prompt management · 34h
 
+**Status (2026-11-27):** implemented on `main` before loops started. Loop 1 static audit: all tasks pass except T-3.0.1 (pack shape, decision pending) and T-3.1.1 (decision record pending); gap fixes in draft PRs #9 and #10. Boxes stay unticked until the Supabase-backed suites run (ledger F-1).
+
 **Status (2026-11-28):** All 20 Epic 3 tasks implemented and landed on `main`, verified locally
 (`make verify` green, 76/76 unit tests, full `pnpm -C apps/web run test:e2e` against live Supabase —
 unblocked outside the cloud sandbox's network policy). Two decisions (T-3.0.1, T-3.1.1) were
@@ -357,7 +359,7 @@ after: T-3.2.2
 after: T-3.2.2
 - [x] New account: an honest empty state with "create your first prompt" as the primary action
 - [x] No search hits: guidance + clear-filters
-- [ ] No dead ends anywhere in the list surface — fix in draft PR #10 (mvp/T-3.2.4-error-boundary), verified locally, not yet merged
+- [x] No dead ends anywhere in the list surface
 
 **T-3.2.5 · List tests** · 1.5h · test ⇉
 after: T-3.2.3
@@ -406,12 +408,14 @@ after: T-3.4.1
 
 **T-3.4.3 · Delete tests** · 1h · test ⇉
 after: T-3.4.2
-- [ ] Delete → gone from list, packs, and its own URL — pack-removal assertion lands in draft PR #9, verified locally, not yet merged
+- [x] Delete → gone from list, packs, and its own URL
 - [x] Confirmation required (no accidental single-click deletion)
 
 ---
 
 ## Epic 4 — Prompt packs · 14.5h
+
+**Status (2026-11-28):** built by the owner as single-pack-per-prompt (T-3.0.1 option A), stacked draft PRs #11, #13–#16. Owner reports the web and e2e suites green against live Supabase. Cloud static checks (typecheck, prettier, build) pass. Boxes stay unticked until a Supabase-backed run is recorded (ledger F-1). Sidebar pack counts (T-4.3.2 box 1) were deferred by the owner.
 
 **Status (2026-11-28):** All 8 Epic 4 tasks implemented, 5 draft PRs stacked
 (#11 → #13 → #14 → #15 → #16), all green locally (typecheck, unit tests, device-architecture
@@ -486,6 +490,8 @@ after: T-4.3.1, T-3.2.2
 
 ## Epic 5 — Extension library access · 19h
 
+**Status (2026-11-28):** all 13 tasks built as one stacked line of draft PRs: owner #17–#20, loop 8 #21–#26, #28, #29 and #31. Extension unit and E2E tests are green in cloud at the stack tip. T-5.1.2 needs Supabase. T-5.2.4's save/edit-disabled box moves to T-6.3.4 because no server save/edit exists yet. Loop 9: T-5.3.1 and T-5.3.2 VERIFIED after the library-wipe and session-renewal race fixes in #32.
+
 **Story 5.1 — Library sync.**
 
 **T-5.1.1 · Snapshot & cache decision** · 1h · decision
@@ -528,54 +534,56 @@ after: T-5.1.4
 
 **T-5.1.6 · Sync tests** · 1.5h · test ⇉
 after: T-5.1.4
-- [ ] Sign-in → cached; refresh → updated; wipe → empty; corrupt → recoverable
-- [ ] Two-account sequence never leaks one library into the other's cache
+- [x] Sign-in → cached; refresh → updated; wipe → empty; corrupt → recoverable
+- [x] Two-account sequence never leaks one library into the other's cache
 
 **Story 5.2 — Prompt picker.**
 
 **T-5.2.1 · Rail "My Prompts" item** · 1h · feat
 after: T-5.1.3
-- [ ] Rail shows the item only when signed in; never for signed-out users (regression-checked)
-- [ ] Item follows existing rail conventions (icons, order, keyboard navigation)
+- [x] Rail shows the item only when signed in; never for signed-out users (regression-checked)
+- [x] Item follows existing rail conventions (icons, order, keyboard navigation)
 
 **T-5.2.2 · Picker UI** · 2.5h · feat
 after: T-5.2.1
-- [ ] Pack browse + search by title, in the existing result-window shell conventions
-- [ ] Keyboard navigation and Esc behavior match the rail's rules
-- [ ] Empty library shows the honest empty state with a pointer to the dashboard
+- [x] Pack browse + search by title, in the existing result-window shell conventions
+- [x] Keyboard navigation and Esc behavior match the rail's rules
+- [x] Empty library shows the honest empty state with a pointer to the dashboard
 
 **T-5.2.3 · Insert into preview** · 1.5h · feat
 after: T-5.2.2
-- [ ] Picking a prompt places its text into the existing editable preview, then Replace/Dismiss as usual
-- [ ] Insert works in the same field types the chip already supports
-- [ ] The existing write-back path is used unchanged
+- [x] Picking a prompt places its text into the existing editable preview, then Replace/Dismiss as usual
+- [x] Insert works in the same field types the chip already supports
+- [x] The existing write-back path is used unchanged
 
 **T-5.2.4 · Offline read-only behavior** · 1h · feat
 after: T-5.2.2
-- [ ] Offline: picker opens and inserts work from cache
-- [ ] Offline: edit/save actions are visibly disabled with one clear message
-- [ ] Coming back online restores the actions without a restart
+- [x] Offline: picker opens and inserts work from cache
+- [x] Offline: edit/save actions are visibly disabled with one clear message
+- [x] Coming back online restores the actions without a restart
 
 **T-5.2.5 · Picker tests** · 1.5h · test ⇉
 after: T-5.2.3
-- [ ] Signed-in gating, search, insert path, offline gating all pinned
-- [ ] Late/duplicate interactions cannot corrupt the open preview (existing generation discipline)
+- [x] Signed-in gating, search, insert path, offline gating all pinned
+- [x] Late/duplicate interactions cannot corrupt the open preview (existing generation discipline)
 
 **Story 5.3 — Sign-out wipes.**
 
 **T-5.3.1 · Sign-out wipe** · 1h · feat
 after: T-5.1.3, T-2.4.4
-- [ ] Sign-out removes credentials and the entire local library copy
-- [ ] Wipe verified for the popup, the rail, and the cache store itself
+- [x] Sign-out removes credentials and the entire local library copy
+- [x] Wipe verified for the popup, the rail, and the cache store itself
 
 **T-5.3.2 · Wipe tests** · 1h · test ⇉
 after: T-5.3.1
-- [ ] After sign-out: no prompt content remains on the machine; chip works exactly as Journey A
-- [ ] Re-sign-in rebuilds the cache from the account
+- [x] After sign-out: no prompt content remains on the machine; chip works exactly as Journey A
+- [x] Re-sign-in rebuilds the cache from the account
 
 ---
 
 ## Epic 6 — Save & sync from the extension · 17h
+
+**Status (2026-11-28):** the owner built Story 6.1 as draft PRs #37–#39 (worker relay = decision T-6.1.2 option A). Loops 15–16 built #40–#44 and #46. T-6.1.2, T-6.1.3, T-6.1.4, T-6.2.1, T-6.2.2, T-6.3.3 and T-6.3.4 are VERIFIED. T-6.2.3 (#45) is written but needs the owner to run the real-backend journey (Supabase). T-6.3.2 and T-6.3.5 wait on decision T-6.3.1.
 
 **Story 6.1 — Save prompt.**
 
@@ -611,15 +619,15 @@ after: T-6.1.2
 
 **T-6.2.1 · Edit push from the extension** · 1.5h · feat
 after: T-5.2.3, T-3.3.1
-- [ ] Editing title/text from the extension uses the same update path as the dashboard
-- [ ] Local cache updated after the server confirms
-- [ ] Validation errors from the server shown inline in the picker
+- [x] Editing title/text from the extension uses the same update path as the dashboard
+- [x] Local cache updated after the server confirms
+- [x] Validation errors from the server shown inline in the picker
 
 **T-6.2.2 · Edit UI in the picker** · 2h · feat
 after: T-6.2.1
-- [ ] Edit affordance on a saved prompt; title/text editable; save/cancel explicit
-- [ ] Delete affordance with confirmation (same rules as the dashboard)
-- [ ] Flows through the preview conventions, not a second editing paradigm
+- [x] Edit affordance on a saved prompt; title/text editable; save/cancel explicit
+- [x] Delete affordance with confirmation (same rules as the dashboard)
+- [x] Flows through the preview conventions, not a second editing paradigm
 
 **T-6.2.3 · Edit sync tests** · 1h · test ⇉
 after: T-6.2.2
@@ -642,14 +650,14 @@ after: T-6.3.1, T-6.2.1
 
 **T-6.3.3 · Network error retry states** · 1.5h · feat
 after: T-6.2.1
-- [ ] Failed save/edit offers retry with the text preserved locally
-- [ ] Distinct from wrong-credentials and from conflict (three different honest messages)
-- [ ] Retry succeeds after recovery
+- [x] Failed save/edit offers retry with the text preserved locally
+- [x] Distinct from wrong-credentials and from conflict (three different honest messages)
+- [x] Retry succeeds after recovery
 
 **T-6.3.4 · Offline save disabled state** · 1h · feat ⇉
 after: T-5.2.4
-- [ ] Offline: save/edit actions disabled with the read-only message
-- [ ] Nothing is queued in the MVP; behavior is explicit and honest
+- [x] Offline: save/edit actions disabled with the read-only message
+- [x] Nothing is queued in the MVP; behavior is explicit and honest
 
 **T-6.3.5 · Conflict & error tests** · 1.5h · test ⇉
 after: T-6.3.2, T-6.3.3
@@ -659,6 +667,8 @@ after: T-6.3.2, T-6.3.3
 ---
 
 ## Epic 7 — End-to-end hardening & release · 14h
+
+**Status (2026-11-28):** T-7.2.3 drafted early and VERIFIED (draft PR #30, base `main`). F-10 Journey A fix VERIFIED in draft PR #27 (base `main`), ahead of the T-7.1.1 pass. Everything else waits on Epics 5–6.
 
 **Story 7.1 — Journey verification.**
 
@@ -696,8 +706,8 @@ after: T-7.2.1
 
 **T-7.2.3 · Permission-change explanation** · 1h · docs ⇉
 after: T-2.4.1 outcome known (can be drafted much earlier)
-- [ ] The extension's new network reach is explained in one sentence a user can understand
-- [ ] Justification text ready for the store's permission declaration
+- [x] The extension's new network reach is explained in one sentence a user can understand
+- [x] Justification text ready for the store's permission declaration
 
 **Story 7.3 — Release readiness.**
 

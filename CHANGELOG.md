@@ -13,6 +13,7 @@ curated, human-written history.
 
 - Dependabot configuration for npm and GitHub Actions updates.
 - `docs/architecture.md`, `docs/features.md`, `docs/README.md` and `CONTRIBUTING.md`.
+- The MVP loop's decision records (`docs/superpowers/decisions/`) and status ledger, landed from the loop's state branch.
 - Paste-ready Chrome Web Store permission declarations for the account features, in the release checklist.
 
 ### Fixed
