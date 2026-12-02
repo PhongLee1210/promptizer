@@ -84,7 +84,11 @@ export interface PromptDraft {
   categoryId?: string | null;
 }
 
-export type PromptChanges = Partial<PromptDraft>;
+export interface PromptWritePrecondition {
+  baseUpdatedAt?: string;
+}
+
+export type PromptChanges = Partial<PromptDraft> & PromptWritePrecondition;
 
 export interface PromptListPage {
   items: Prompt[];
@@ -93,9 +97,11 @@ export interface PromptListPage {
   pageSize: number;
 }
 
-export type ApiErrorCode = AuthErrorCode | "not_found";
+export const CONFLICT_ERROR_CODE = "conflict";
 
-export type PromptField = "title" | "text" | "categoryId" | "page" | "pageSize";
+export type ApiErrorCode = AuthErrorCode | "not_found" | typeof CONFLICT_ERROR_CODE;
+
+export type PromptField = "title" | "text" | "categoryId" | "baseUpdatedAt" | "page" | "pageSize";
 
 export type PromptFieldErrors = Partial<Record<PromptField, string>>;
 
@@ -103,6 +109,19 @@ export interface ApiErrorBody {
   code: ApiErrorCode;
   message: string;
   fields?: Partial<Record<string, string>>;
+}
+
+export interface ConflictErrorBody extends ApiErrorBody {
+  code: typeof CONFLICT_ERROR_CODE;
+  current: Prompt;
+}
+
+export function isConflictErrorBody(body: unknown): body is ConflictErrorBody {
+  if (typeof body !== "object" || body === null) {
+    return false;
+  }
+  const { code, current } = body as { code?: unknown; current?: unknown };
+  return code === CONFLICT_ERROR_CODE && typeof current === "object" && current !== null;
 }
 
 export function countCharacters(value: string): number {

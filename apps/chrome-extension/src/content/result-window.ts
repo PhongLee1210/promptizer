@@ -11,9 +11,16 @@ import {
   createSlowHint,
   updateProgressBar,
 } from "./loading-ui";
-import { ACTION_COPY, PREPARING_CAPTION, PREPARING_TITLE } from "./present-result";
+import {
+  ACTION_COPY,
+  OFFLINE_SAVE_MESSAGE,
+  PREPARING_CAPTION,
+  PREPARING_TITLE,
+  UNREACHABLE_WRITE_MESSAGE,
+} from "./present-result";
+import type { WriteFailureNotice, WriteFailureRecovery } from "./present-result";
 
-export type SaveOutcome = { ok: true; showFirstSaveNotice: boolean } | { ok: false; message: string };
+export type SaveOutcome = { ok: true; showFirstSaveNotice: boolean } | ({ ok: false } & WriteFailureNotice);
 
 export interface ResultWindowCallbacks {
   onStep: (direction: -1 | 1) => void;
@@ -255,6 +262,34 @@ export function button(
   return el;
 }
 
+export function relabelButton(target: HTMLButtonElement, iconName: IconName, label: string): void {
+  target.setAttribute("aria-label", label);
+  target.dataset.tip = label;
+  target.innerHTML = icon(iconName, 14);
+}
+
+export interface FailedWriteButtons {
+  action: HTMLButtonElement;
+  cancel: HTMLButtonElement;
+  idleIcon: IconName;
+  idleLabel: string;
+  retryLabel: string;
+}
+
+export function settleButtonsAfterFailedWrite(
+  recovery: WriteFailureRecovery,
+  { action, cancel, idleIcon, idleLabel, retryLabel }: FailedWriteButtons,
+): HTMLButtonElement {
+  action.disabled = recovery === "blocked" || !navigator.onLine;
+  cancel.disabled = false;
+  if (recovery === "retry") {
+    relabelButton(action, "retry", retryLabel);
+  } else {
+    relabelButton(action, idleIcon, idleLabel);
+  }
+  return recovery === "retry" && !action.disabled ? action : cancel;
+}
+
 export class ResultWindow {
   private readonly element: HTMLDivElement;
   private readonly topBar: HTMLDivElement;
@@ -264,6 +299,7 @@ export class ResultWindow {
   private wasBusy = false;
   private busyBody: HTMLElement | null = null;
   private preparingBar: HTMLElement | null = null;
+  private applySaveAvailability: ((online: boolean) => void) | null = null;
 
   constructor(private readonly callbacks: ResultWindowCallbacks) {
     this.element = document.createElement("div");
@@ -295,6 +331,7 @@ export class ResultWindow {
       return;
     }
     this.preparingBar = null;
+    this.applySaveAvailability = null;
     const open =
       state.view.kind === "loading" ||
       state.view.kind === "preparing" ||
@@ -454,20 +491,49 @@ export class ResultWindow {
     errorLine.style.margin = "8px 0 0";
     errorLine.style.fontSize = "11px";
     body.append(errorLine);
+    const offlineNote = document.createElement("p");
+    offlineNote.setAttribute("role", "status");
+    offlineNote.style.margin = "8px 0 0";
+    offlineNote.style.fontSize = "11px";
+    offlineNote.textContent = OFFLINE_SAVE_MESSAGE;
+    body.append(offlineNote);
     this.bodyWrap.append(body);
 
     const cancelButton = button("close", null, "Cancel", this.callbacks.onSaveCancel);
     const saveButton = button("check", null, "Save prompt", () => void handleSave(), "primary");
     this.bottomBar.append(cancelButton, saveButton);
 
+    let saveSettled = false;
+    let saveInFlight = false;
+    let saveBlocked = false;
+    const applyAvailability = (online: boolean): void => {
+      offlineNote.hidden = online;
+      if (!saveInFlight && !saveSettled && !saveBlocked) {
+        saveButton.disabled = !online;
+      }
+      if (online && errorLine.textContent === OFFLINE_SAVE_MESSAGE) {
+        errorLine.textContent = UNREACHABLE_WRITE_MESSAGE;
+      }
+    };
+    this.applySaveAvailability = applyAvailability;
+    applyAvailability(navigator.onLine);
+
     const handleSave = async (): Promise<void> => {
+      if (saveInFlight || saveSettled || saveBlocked) {
+        return;
+      }
       errorLine.textContent = "";
+      saveInFlight = true;
       saveButton.disabled = true;
       cancelButton.disabled = true;
       const outcome = await this.callbacks.onSaveConfirm(titleInput.value.trim() || "Untitled prompt");
+      saveInFlight = false;
       if (outcome.ok) {
+        saveSettled = true;
         saveButton.innerHTML = "";
         saveButton.append(document.createTextNode("Saved"));
+        saveButton.setAttribute("aria-label", "Saved");
+        saveButton.dataset.tip = "Saved";
         if (outcome.showFirstSaveNotice) {
           cancelButton.disabled = false;
           cancelButton.innerHTML = "";
@@ -482,12 +548,23 @@ export class ResultWindow {
         window.setTimeout(() => this.callbacks.onSaveCancel(), SAVE_CONFIRM_FLASH_MS);
         return;
       }
-      saveButton.disabled = false;
-      cancelButton.disabled = false;
+      saveBlocked = outcome.recovery === "blocked";
       errorLine.textContent = outcome.message;
+      const buttonToFocus = settleButtonsAfterFailedWrite(outcome.recovery, {
+        action: saveButton,
+        cancel: cancelButton,
+        idleIcon: "check",
+        idleLabel: "Save prompt",
+        retryLabel: "Retry save",
+      });
+      (outcome.recovery === "fix-input" ? titleInput : buttonToFocus).focus();
     };
 
     window.setTimeout(() => titleInput.focus(), 0);
+  }
+
+  syncSaveAvailability(online: boolean): void {
+    this.applySaveAvailability?.(online);
   }
 
   focusTitle(): void {

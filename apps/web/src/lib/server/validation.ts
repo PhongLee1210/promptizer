@@ -27,6 +27,7 @@ import type { Outcome } from "./outcome.ts";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const textEncoder = new TextEncoder();
+const ISO_TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/;
 
 export interface RegistrationInput {
   email: string;
@@ -169,7 +170,12 @@ export function validatePromptChanges(body: unknown): Outcome<PromptChanges> {
   if (Object.keys(fields).length === 0) {
     return fail(422, "validation_failed", "Nothing to update.");
   }
-  const problems = promptDraftProblems(fields, "update");
+  const problems: PromptFieldErrors = promptDraftProblems(fields, "update");
+  const baseUpdatedAt = record?.baseUpdatedAt;
+  const hasBase = baseUpdatedAt !== undefined;
+  if (hasBase && !isTimestamp(baseUpdatedAt)) {
+    problems.baseUpdatedAt = "Reload the prompt and try again.";
+  }
   if (Object.keys(problems).length > 0) {
     return validationFailure(problems);
   }
@@ -177,7 +183,12 @@ export function validatePromptChanges(body: unknown): Outcome<PromptChanges> {
   if ("title" in fields) changes.title = normalizePromptTitle(fields.title as string);
   if ("text" in fields) changes.text = fields.text as string;
   if ("categoryId" in fields) changes.categoryId = fields.categoryId as string | null;
+  if (hasBase) changes.baseUpdatedAt = new Date(baseUpdatedAt as string).toISOString();
   return succeed(changes);
+}
+
+function isTimestamp(value: unknown): boolean {
+  return typeof value === "string" && ISO_TIMESTAMP_PATTERN.test(value) && !Number.isNaN(Date.parse(value));
 }
 
 function parseBoundedInteger(raw: string | null, fallback: number, max: number): number | undefined {

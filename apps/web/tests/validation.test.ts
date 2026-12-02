@@ -109,6 +109,23 @@ test("prompt changes validate only the fields present and reject empty updates",
   assert.deepEqual(!invalid.ok && invalid.failure.body.fields, { title: "Enter a title." });
 });
 
+test("prompt changes accept a base timestamp and reject a malformed one", () => {
+  assert.deepEqual(validatePromptChanges({ text: "x", baseUpdatedAt: "2026-11-28T10:00:00.123Z" }), {
+    ok: true,
+    value: { text: "x", baseUpdatedAt: "2026-11-28T10:00:00.123Z" },
+  });
+  assert.deepEqual(validatePromptChanges({ text: "x", baseUpdatedAt: "2026-11-28T17:00:00.123+07:00" }), {
+    ok: true,
+    value: { text: "x", baseUpdatedAt: "2026-11-28T10:00:00.123Z" },
+  });
+  for (const baseUpdatedAt of ["yesterday", "", 42, null, "2026-13-45T99:00:00Z"]) {
+    const rejected = validatePromptChanges({ text: "x", baseUpdatedAt });
+    assert.ok(!rejected.ok && rejected.failure.body.fields?.baseUpdatedAt, String(baseUpdatedAt));
+  }
+  const baseOnly = validatePromptChanges({ baseUpdatedAt: "2026-11-28T10:00:00.123Z" });
+  assert.equal(!baseOnly.ok && baseOnly.failure.body.message, "Nothing to update.");
+});
+
 test("prompt list query enforces page bounds and truncates search", () => {
   const defaults = parsePromptListQuery(new URLSearchParams());
   assert.deepEqual(defaults, {

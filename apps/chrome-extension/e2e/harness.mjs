@@ -2,6 +2,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import os from "node:os";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer";
 
@@ -11,6 +12,14 @@ const EXT_PATH = path.join(ROOT, ".output/chrome-mv3");
 const FIXTURE_DIR = path.join(__dirname, "fixture");
 export const PORT = 4173;
 export const ORIGINAL_PROMPT = "make contact button sticky but dont change existing design";
+export const REAL_NANO = process.env.PROMPTIZER_E2E_REAL_NANO === "1";
+const SYSTEM_CHROME =
+  process.env.PROMPTIZER_E2E_CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const REAL_NANO_PROFILE =
+  process.env.PROMPTIZER_E2E_PROFILE ?? path.join(os.homedir(), ".cache", "promptizer-nano-chrome");
+const ON_DEVICE_AI_ARGS = ["--no-first-run", "--window-size=1000,800", "--enable-unsafe-extension-debugging"];
+export const MODEL_DOWNLOAD_TIMEOUT_MS = 30 * 60_000;
+let installedExtensionId = null;
 
 function startServer() {
   const server = http.createServer((_req, res) => {
@@ -34,6 +43,40 @@ function stopServer(server) {
 // so Chrome's zygote sandbox cannot start there.
 const SANDBOX_ARGS = process.env.CI ? ["--no-sandbox", "--disable-setuid-sandbox"] : [];
 
+async function launchWithBundledChrome() {
+  const browser = await puppeteer.launch({
+    headless: false,
+    args: [
+      `--disable-extensions-except=${EXT_PATH}`,
+      `--load-extension=${EXT_PATH}`,
+      "--window-size=1000,800",
+      ...SANDBOX_ARGS,
+    ],
+    defaultViewport: null,
+    ignoreDefaultArgs: ["--disable-extensions"],
+  });
+  await new Promise((r) => setTimeout(r, 1000));
+  return browser;
+}
+
+// Puppeteer's default flags (--disable-features=OptimizationHints, --disable-background-networking, ...)
+// switch off Chrome's on-device model service, so Gemini Nano reports "unavailable". Branded Chrome
+// also ignores --load-extension, so the extension is installed over the CDP pipe instead.
+async function launchWithOnDeviceAi() {
+  const browser = await puppeteer.launch({
+    headless: false,
+    executablePath: SYSTEM_CHROME,
+    enableExtensions: true,
+    pipe: true,
+    args: [...ON_DEVICE_AI_ARGS, `--user-data-dir=${REAL_NANO_PROFILE}`, ...SANDBOX_ARGS],
+    ignoreDefaultArgs: true,
+    defaultViewport: null,
+    protocolTimeout: MODEL_DOWNLOAD_TIMEOUT_MS,
+  });
+  installedExtensionId = await browser.installExtension(EXT_PATH);
+  return browser;
+}
+
 // Runs one test case: launches real Chrome with the built extension, opens the
 // local fixture (content script only matches it because wxt.config.ts +
 // content.ts temporarily add http://127.0.0.1:4173/* before `pnpm build` —
@@ -48,18 +91,7 @@ export async function runCase(name, fn) {
   const server = await startServer();
   let browser;
   try {
-    browser = await puppeteer.launch({
-      headless: false,
-      args: [
-        `--disable-extensions-except=${EXT_PATH}`,
-        `--load-extension=${EXT_PATH}`,
-        "--window-size=1000,800",
-        ...SANDBOX_ARGS,
-      ],
-      defaultViewport: null,
-      ignoreDefaultArgs: ["--disable-extensions"],
-    });
-    await new Promise((r) => setTimeout(r, 1000));
+    browser = REAL_NANO ? await launchWithOnDeviceAi() : await launchWithBundledChrome();
     const page = await browser.newPage();
     await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: "networkidle0" });
     await page.waitForFunction(() => document.documentElement.hasAttribute("data-promptizer-active"), {
@@ -96,6 +128,9 @@ export async function openRailOnRefine(page) {
 // MV3 extensions without a background entrypoint never expose a service-worker
 // target to discover the id from.
 export function extensionId() {
+  if (installedExtensionId !== null) {
+    return installedExtensionId;
+  }
   const hash = crypto.createHash("sha256").update(EXT_PATH).digest();
   const hex = hash.toString("hex").slice(0, 32);
   return hex
