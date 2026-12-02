@@ -1,9 +1,10 @@
-import { CLIENT_KIND_HEADER, EXTENSION_CLIENT_KIND } from "@promptizer/shared";
+import { CLIENT_KIND_HEADER, EXTENSION_CLIENT_KIND, isConflictErrorBody } from "@promptizer/shared";
 import type { ApiErrorBody, Prompt, PromptChanges, PromptDraft, PromptFieldErrors } from "@promptizer/shared";
 
 export type PromptClientError =
   | { kind: "unauthenticated" | "retryable" | "busy" | "not_found" | "rejected"; message: string }
-  | { kind: "validation"; message: string; fields: PromptFieldErrors };
+  | { kind: "validation"; message: string; fields: PromptFieldErrors }
+  | { kind: "conflict"; message: string; current: Prompt };
 
 export type PromptClientResult<Value> = { ok: true; value: Value } | { ok: false; error: PromptClientError };
 
@@ -31,6 +32,9 @@ const UNREADABLE_REPLY_ERROR: PromptClientError = {
     "Promptizer answered, but the reply couldn't be read, so this change may already be saved. Check the dashboard before trying again.",
 };
 
+const CONFLICT_MESSAGE =
+  "This prompt was updated elsewhere, so nothing was saved. Review the saved version, then save yours again if you still want it.";
+
 const BUSY_STATUSES = new Set([408, 429]);
 
 const NOT_FOUND_MESSAGE =
@@ -46,6 +50,9 @@ function mapFailure(status: number, body: ApiErrorBody | undefined, targetsExist
       message: body?.message ?? "Please fix the highlighted fields.",
       fields: body?.fields ?? {},
     };
+  }
+  if (targetsExistingPrompt && status === 409 && isConflictErrorBody(body)) {
+    return { kind: "conflict", message: CONFLICT_MESSAGE, current: body.current };
   }
   if (targetsExistingPrompt && (status === 404 || body?.code === "not_found")) {
     return { kind: "not_found", message: NOT_FOUND_MESSAGE };

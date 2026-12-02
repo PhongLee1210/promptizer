@@ -12,6 +12,7 @@ export interface SavePromptMessage {
 export interface PromptEdit {
   title?: string;
   text?: string;
+  baseUpdatedAt?: string;
 }
 
 export interface UpdatePromptMessage {
@@ -27,7 +28,8 @@ export interface DeletePromptMessage {
 
 export type PromptWriteFailure =
   | { ok: false; kind: "unauthenticated" | "retryable" | "busy" | "not_found" | "rejected"; message: string }
-  | { ok: false; kind: "validation"; message: string; fields: PromptFieldErrors };
+  | { ok: false; kind: "validation"; message: string; fields: PromptFieldErrors }
+  | { ok: false; kind: "conflict"; message: string; current: Prompt };
 
 export type PromptWriteResponse = { ok: true; prompt: Prompt } | PromptWriteFailure;
 
@@ -51,14 +53,20 @@ function isPromptEdit(value: unknown): value is PromptEdit {
   if (typeof value !== "object" || value === null) {
     return false;
   }
-  const { title, text } = value as Record<string, unknown>;
+  const { title, text, baseUpdatedAt } = value as Record<string, unknown>;
   const fieldsAreValid =
-    (title === undefined || typeof title === "string") && (text === undefined || typeof text === "string");
+    (title === undefined || typeof title === "string") &&
+    (text === undefined || typeof text === "string") &&
+    (baseUpdatedAt === undefined || typeof baseUpdatedAt === "string");
   return fieldsAreValid && (typeof title === "string" || typeof text === "string");
 }
 
-export function pickPromptEdit({ title, text }: PromptEdit): PromptEdit {
-  return { ...(title !== undefined && { title }), ...(text !== undefined && { text }) };
+export function pickPromptEdit({ title, text, baseUpdatedAt }: PromptEdit): PromptEdit {
+  return {
+    ...(title !== undefined && { title }),
+    ...(text !== undefined && { text }),
+    ...(baseUpdatedAt !== undefined && { baseUpdatedAt }),
+  };
 }
 
 export function isUpdatePromptMessage(value: unknown): value is UpdatePromptMessage {

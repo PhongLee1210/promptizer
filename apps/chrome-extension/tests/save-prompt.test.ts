@@ -253,6 +253,35 @@ test("editing a prompt deleted elsewhere is reported as not found, distinct from
   assert.ok(!result.ok && result.kind === "not_found");
 });
 
+test("a stale edit refused with 409 is a conflict carrying the current server copy", async () => {
+  const current = { ...STORED_PROMPT, text: "newer dashboard text", updatedAt: "2026-11-28T10:00:01.000Z" };
+  const refusal = respondWith(409, { code: "conflict", message: "This prompt was updated elsewhere.", current });
+  const client = createPromptClient("https://api.test", refusal);
+  const edited = await createUpdatePromptHandler(tokenOk("access-token"), client)("p1", {
+    text: "stale text",
+    baseUpdatedAt: "2026-11-28T10:00:00.000Z",
+  });
+  assert.ok(!edited.ok && edited.kind === "conflict");
+  assert.deepEqual(!edited.ok && edited.kind === "conflict" && edited.current, current);
+  assert.ok(!edited.ok && edited.message.includes("updated elsewhere"));
+  const saved = await createSavePromptHandler(tokenOk("access-token"), client)(DRAFT);
+  assert.ok(!saved.ok && saved.kind === "rejected");
+});
+
+test("an edit sends the base timestamp it was made from", async () => {
+  const bodies: string[] = [];
+  const recordingFetch: typeof fetch = async (_input, init) => {
+    bodies.push(init?.body as string);
+    return new Response(JSON.stringify(STORED_PROMPT), { status: 200 });
+  };
+  const changes = pickPromptEdit({ text: "body", baseUpdatedAt: "2026-11-28T10:00:00.000Z" });
+  await createUpdatePromptHandler(tokenOk("access-token"), createPromptClient("https://api.test", recordingFetch))(
+    "p1",
+    changes,
+  );
+  assert.deepEqual(JSON.parse(bodies[0] ?? "{}"), { text: "body", baseUpdatedAt: "2026-11-28T10:00:00.000Z" });
+});
+
 test("a 404 on save is rejected with the server's message, not the deleted-prompt one", async () => {
   const handler = createSavePromptHandler(
     tokenOk("access-token"),
@@ -270,7 +299,15 @@ test("update messages with an unsafe id or malformed changes are ignored by the 
   }
   assert.equal(isUpdatePromptMessage(message("p1", { title: 1 })), false);
   assert.equal(isUpdatePromptMessage(message("p1", null)), false);
-  for (const changes of [{}, { title: undefined }, [], { categoryId: "x" }]) {
+  assert.equal(isUpdatePromptMessage(message("p1", { title: "x", baseUpdatedAt: "2026-11-28T10:00:00.000Z" })), true);
+  assert.equal(isUpdatePromptMessage(message("p1", { title: "x", baseUpdatedAt: 7 })), false);
+  for (const changes of [
+    {},
+    { title: undefined },
+    [],
+    { categoryId: "x" },
+    { baseUpdatedAt: "2026-11-28T10:00:00Z" },
+  ]) {
     assert.equal(isUpdatePromptMessage(message("p1", changes)), false, JSON.stringify(changes));
   }
   assert.deepEqual(pickPromptEdit({ text: "body", categoryId: "x" } as PromptEdit), { text: "body" });
