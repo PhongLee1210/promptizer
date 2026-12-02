@@ -29,6 +29,8 @@ export function createSessionManager(
   wipeAccountData: () => Promise<void> = async () => {},
 ): SessionManager {
   let credentialChangeCount = 0;
+  let signInsWritingCredentials = 0;
+  const renewalsByRefreshToken = new Map<string, Promise<AuthClientResult<AuthSession | undefined>>>();
 
   async function clearCredentials(): Promise<void> {
     credentialChangeCount += 1;
@@ -36,12 +38,27 @@ export function createSessionManager(
     await wipeAccountData();
   }
 
-  async function renew(
+  function renew(
+    session: AuthSession,
+    credentialChangeCountAtRead: number,
+  ): Promise<AuthClientResult<AuthSession | undefined>> {
+    const inFlight = renewalsByRefreshToken.get(session.refreshToken);
+    if (inFlight) {
+      return inFlight;
+    }
+    const renewal = renewOnce(session, credentialChangeCountAtRead).finally(() => {
+      renewalsByRefreshToken.delete(session.refreshToken);
+    });
+    renewalsByRefreshToken.set(session.refreshToken, renewal);
+    return renewal;
+  }
+
+  async function renewOnce(
     session: AuthSession,
     credentialChangeCountAtRead: number,
   ): Promise<AuthClientResult<AuthSession | undefined>> {
     const renewed = await client.refresh(session.refreshToken);
-    if (credentialChangeCount !== credentialChangeCountAtRead) {
+    if (credentialChangeCount !== credentialChangeCountAtRead || signInsWritingCredentials > 0) {
       return { ok: true, value: await store.load() };
     }
     if (renewed.ok) {
@@ -77,9 +94,15 @@ export function createSessionManager(
       if (!result.ok) {
         return result;
       }
-      await wipeAccountData();
-      await store.save(result.value);
       credentialChangeCount += 1;
+      signInsWritingCredentials += 1;
+      try {
+        await wipeAccountData();
+        await store.save(result.value);
+      } finally {
+        credentialChangeCount += 1;
+        signInsWritingCredentials -= 1;
+      }
       return { ok: true, value: result.value.user };
     },
 
