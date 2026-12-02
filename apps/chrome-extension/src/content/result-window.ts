@@ -554,10 +554,7 @@ export class ResultWindow {
       saveButton.removeAttribute("aria-busy");
       if (outcome.ok) {
         saveSettled = true;
-        saveButton.innerHTML = "";
-        saveButton.append(document.createTextNode("Saved"));
-        saveButton.setAttribute("aria-label", "Saved");
-        saveButton.dataset.tip = "Saved";
+        relabelButton(saveButton, "cloud", "Saved");
         if (outcome.showFirstSaveNotice) {
           cancelButton.disabled = false;
           cancelButton.innerHTML = "";
