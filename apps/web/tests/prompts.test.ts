@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { PROMPT_TEXT_MAX_LENGTH } from "@promptizer/shared";
-import type { ApiErrorBody, AuthSession, CategorySummary, Prompt, PromptListPage } from "@promptizer/shared";
+import type {
+  ApiErrorBody,
+  AuthSession,
+  CategorySummary,
+  ConflictErrorBody,
+  Prompt,
+  PromptListPage,
+} from "@promptizer/shared";
 import { DELETE as deleteCategoryRoute, PATCH as renameCategoryRoute } from "../src/app/api/categories/[id]/route.ts";
 import { POST as createCategoryRoute } from "../src/app/api/categories/route.ts";
 import {
@@ -398,6 +405,49 @@ describe(
       const saved = (await textOnly.json()) as Prompt;
       assert.deepEqual({ title: saved.title, text: saved.text }, { title: "Renamed elsewhere", text: "Edited text" });
       assert.ok(saved.updatedAt > created.updatedAt);
+    });
+
+    test("a write based on a stale copy is refused with the current copy and changes nothing", async () => {
+      const created = await createPrompt(owner, { title: "Shared", text: "Original text" });
+      const dashboardEdit = await patchPrompt(
+        request("PATCH", `/api/prompts/${created.id}`, owner, { text: "Newer dashboard text" }),
+        routeContext(created.id),
+      );
+      const newer = (await dashboardEdit.json()) as Prompt;
+      const stale = await patchPrompt(
+        request("PATCH", `/api/prompts/${created.id}`, owner, {
+          text: "Stale extension text",
+          baseUpdatedAt: created.updatedAt,
+        }),
+        routeContext(created.id),
+      );
+      assert.equal(stale.status, 409);
+      const refusal = (await stale.json()) as ConflictErrorBody;
+      assert.equal(refusal.code, "conflict");
+      assert.deepEqual(refusal.current, newer);
+      const fetched = await getPrompt(request("GET", `/api/prompts/${created.id}`, owner), routeContext(created.id));
+      assert.deepEqual(await fetched.json(), newer);
+
+      const fresh = await patchPrompt(
+        request("PATCH", `/api/prompts/${created.id}`, owner, {
+          text: "Deliberate retry",
+          baseUpdatedAt: newer.updatedAt,
+        }),
+        routeContext(created.id),
+      );
+      assert.equal(fresh.status, 200);
+      assert.equal(((await fresh.json()) as Prompt).text, "Deliberate retry");
+
+      const missing = await patchPrompt(
+        request("PATCH", `/api/prompts/${MISSING_ID}`, owner, { text: "x", baseUpdatedAt: newer.updatedAt }),
+        routeContext(MISSING_ID),
+      );
+      assert.equal(missing.status, 404);
+      const foreign = await patchPrompt(
+        request("PATCH", `/api/prompts/${created.id}`, stranger, { text: "x", baseUpdatedAt: newer.updatedAt }),
+        routeContext(created.id),
+      );
+      assert.equal(foreign.status, 404);
     });
 
     test("delete removes the prompt everywhere but keeps its category", async () => {
