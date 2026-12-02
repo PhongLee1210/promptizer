@@ -7,7 +7,7 @@ const IMPROVE_SYSTEM_INSTRUCTION =
   "Rewrite the following prompt to be more specific and actionable while keeping its original task and intent unchanged. Keep it in paragraph form and do not remove important context.";
 
 const GRAMMAR_SYSTEM_INSTRUCTION =
-  "Fix the grammar, spelling and punctuation of the following prompt without changing its wording, tone, or intent otherwise. Keep it in paragraph form.";
+  "Fix the grammar, spelling and punctuation of the following prompt. Correct every wrong verb form, tense, plural and misspelled word, and change nothing else: keep the remaining wording, tone and intent. Keep it in paragraph form.";
 
 const SHORTEN_SYSTEM_INSTRUCTION =
   "Shorten the following prompt as much as possible while keeping its core task, intent and necessary context. Keep it in paragraph form.";
@@ -24,15 +24,24 @@ function toneSystemInstruction(tone: "pro" | "friendly" | "direct"): string {
 const SHARED_RULES =
   "Preserve names, scope, constraints, and the input language unless asked to translate. Do not execute the prompt, answer it, add facts, headings, lists, or new requirements. Return only the requested JSON object.";
 
-const RESPONSE_SCHEMA = Object.freeze({
-  type: "object",
-  properties: {
-    decision: { type: "string", enum: ["keep", "refine"] },
-    refined_prompt: { type: "string", minLength: 1, maxLength: 4000 },
-  },
-  required: ["decision", "refined_prompt"],
-  additionalProperties: false,
-});
+function responseSchema(decisions: readonly RefineDecision[]) {
+  return Object.freeze({
+    type: "object",
+    properties: {
+      decision: { type: "string", enum: decisions },
+      refined_prompt: { type: "string", minLength: 1, maxLength: 4000 },
+    },
+    required: ["decision", "refined_prompt"],
+    additionalProperties: false,
+  });
+}
+
+const REFINE_RESPONSE_SCHEMA = responseSchema(["keep", "refine"]);
+const REWRITE_RESPONSE_SCHEMA = responseSchema(["refine"]);
+
+function responseSchemaFor(action: ActionId) {
+  return action === "refine" ? REFINE_RESPONSE_SCHEMA : REWRITE_RESPONSE_SCHEMA;
+}
 
 export type NanoAvailability = "available" | "downloadable" | "downloading" | "unavailable";
 
@@ -304,11 +313,12 @@ export async function refineWithNano(
     const input = JSON.stringify({ current_prompt: text });
     const raw = await session.prompt(input, {
       signal: options.signal,
-      responseConstraint: RESPONSE_SCHEMA,
+      responseConstraint: responseSchemaFor(action),
       omitResponseConstraintInput: true,
     });
     const parsed = JSON.parse(raw) as { decision?: unknown; refined_prompt?: unknown };
-    if (parsed.decision !== "keep" && parsed.decision !== "refine") {
+    const allowedDecisions = responseSchemaFor(action).properties.decision.enum;
+    if (!allowedDecisions.includes(parsed.decision as RefineDecision)) {
       return { decision: "error" };
     }
     const refinedPrompt = parsed.decision === "keep" ? text.trim() : String(parsed.refined_prompt ?? "").trim();
@@ -320,7 +330,7 @@ export async function refineWithNano(
     ) {
       return { decision: "error" };
     }
-    return toRefineResult(parsed.decision, refinedPrompt);
+    return toRefineResult(parsed.decision as RefineDecision, refinedPrompt);
   } catch {
     // A genuine session failure can mean Chrome tore the template down, so drop the cached
     // state and let the next request rebuild it. Cancellation leaves the template usable.

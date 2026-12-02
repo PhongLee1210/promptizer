@@ -214,7 +214,46 @@ const TRANSLATION_DIRECTIONS: readonly TranslationDirection[] = [
   { source: "vi", target: "en" },
 ];
 
+export type TranslateIntoOutcome = TranslateOutcome | { kind: "already-in-target" };
+
+type DirectionChoice = TranslationDirection | "unsupported" | "already-in-target";
+
+interface TranslationPlan {
+  readonly candidates: readonly TranslationDirection[];
+  choose(detections: readonly LanguageDetectionResult[]): DirectionChoice;
+}
+
+const SELECTION_PLAN: TranslationPlan = {
+  candidates: TRANSLATION_DIRECTIONS,
+  choose: (detections) => directionFrom(detections) ?? "unsupported",
+};
+
+function planInto(target: SupportedLanguage): TranslationPlan {
+  const direction: TranslationDirection = { source: OPPOSITE_LANGUAGE[target] as SupportedLanguage, target };
+  return {
+    candidates: [direction],
+    choose: (detections) => (directionFrom(detections)?.source === target ? "already-in-target" : direction),
+  };
+}
+
 export async function translateSelection(text: string, options: TranslateOptions = {}): Promise<TranslateOutcome> {
+  const outcome = await translateWithPlan(text, options, SELECTION_PLAN);
+  return outcome.kind === "already-in-target" ? { kind: "unsupported-language" } : outcome;
+}
+
+export function translateInto(
+  text: string,
+  target: SupportedLanguage,
+  options: TranslateOptions = {},
+): Promise<TranslateIntoOutcome> {
+  return translateWithPlan(text, options, planInto(target));
+}
+
+async function translateWithPlan(
+  text: string,
+  options: TranslateOptions,
+  plan: TranslationPlan,
+): Promise<TranslateIntoOutcome> {
   const detectorApi = getLanguageDetector(options.detectorApi);
   const translatorApi = getTranslator(options.translatorApi);
   if (detectorApi === null || translatorApi === null) {
@@ -229,7 +268,7 @@ export async function translateSelection(text: string, options: TranslateOptions
   try {
     const [detectorAvailability, ...translatorAvailabilities] = await Promise.all([
       detectorApi.availability(),
-      ...TRANSLATION_DIRECTIONS.map((direction) => translatorApi.availability(languagePairFor(direction))),
+      ...plan.candidates.map((direction) => translatorApi.availability(languagePairFor(direction))),
     ]);
     if (detectorAvailability === "unavailable" || wasAborted()) {
       return { kind: detectorAvailability === "unavailable" ? "unavailable" : "error" };
@@ -238,7 +277,7 @@ export async function translateSelection(text: string, options: TranslateOptions
       detectorApi.create(progress.monitorFor(DETECTOR_CACHE_KEY)),
     );
     const startedTranslators = new Map<string, Promise<TranslatorInstance>>();
-    TRANSLATION_DIRECTIONS.forEach((direction, index) => {
+    plan.candidates.forEach((direction, index) => {
       if (translatorAvailabilities[index] === "unavailable") {
         return;
       }
@@ -258,9 +297,12 @@ export async function translateSelection(text: string, options: TranslateOptions
     if (wasAborted()) {
       return { kind: "error" };
     }
-    const direction = directionFrom(detections);
-    if (direction === null) {
+    const direction = plan.choose(detections);
+    if (direction === "unsupported") {
       return { kind: "unsupported-language" };
+    }
+    if (direction === "already-in-target") {
+      return { kind: "already-in-target" };
     }
     const translatorKey = translatorKeyFor(direction);
     for (const key of startedTranslators.keys()) {

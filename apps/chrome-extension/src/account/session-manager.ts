@@ -1,4 +1,5 @@
 import type { AuthSession, AuthUser } from "@promptizer/shared";
+import { isTransientAuthFailure } from "./auth-client.ts";
 import type { AuthClient, AuthClientError, AuthClientResult } from "./auth-client.ts";
 
 const RENEW_BEFORE_EXPIRY_SECONDS = 60;
@@ -47,7 +48,7 @@ export function createSessionManager(
       await store.save(renewed.value);
       return renewed;
     }
-    if (renewed.error.kind !== "retryable") {
+    if (!isTransientAuthFailure(renewed.error)) {
       await clearCredentials();
       return { ok: true, value: undefined };
     }
