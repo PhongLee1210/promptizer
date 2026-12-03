@@ -365,6 +365,9 @@ try {
       agreement.detail,
     );
 
+    await popup.close();
+    popup = await openAccountScreen(browser);
+    await waitForText(popup, email);
     await press(popup, "Sign out");
     await waitForText(popup, "Use your Promptizer account");
     check(
