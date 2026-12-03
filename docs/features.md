@@ -202,7 +202,13 @@ setup, everything failing — so the popup always explains *why* the chip is or 
 
 ## Privacy
 
-- The extension makes no network calls at all. Gemini Nano runs inside Chrome, on your machine.
+- Without an account, the extension makes no network calls at all. Gemini Nano runs inside Chrome, on
+  your machine. With an account, only sign-in details and the prompts you deliberately save or edit
+  reach the dashboard service.
+- The optional account's session tokens live in the extension's local storage. The sign-in flag the
+  content script reacts to is written in its own storage event, which carries no token payload; a
+  direct local-storage read after a renderer compromise is the accepted residual risk, recorded in
+  `docs/superpowers/decisions/T-2.4.3-token-reach.md`.
 - No `host_permissions`; permissions are `storage` and `activeTab` only, asserted on every build.
 - Only the text you select an action on is sent to the model. No page scraping, no prompt logging, no
   analytics, no telemetry.
