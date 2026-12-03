@@ -29,7 +29,8 @@ export function createBrowserSessionStore(): SessionStore {
       return stored[SESSION_STORAGE_KEY] as AuthSession | undefined;
     },
     async save(session) {
-      await browser.storage.local.set({ [SESSION_STORAGE_KEY]: session, [SIGNED_IN_STORAGE_KEY]: true });
+      await browser.storage.local.set({ [SESSION_STORAGE_KEY]: session });
+      await browser.storage.local.set({ [SIGNED_IN_STORAGE_KEY]: true });
     },
     async clear() {
       await browser.storage.local.remove([SESSION_STORAGE_KEY, SIGNED_IN_STORAGE_KEY]);
