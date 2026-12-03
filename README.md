@@ -84,6 +84,11 @@ The result opens as an editable preview — copy it, edit it, tweak it with anot
 through the last ten. Only **Replace** writes to your field, and the chip offers an undo for six
 seconds afterwards. `Esc` leaves your text alone.
 
+Optionally, sign in from the popup's **Account** screen. The rail gains **My Prompts** — a searchable
+picker over your saved library — and **Save prompt** files the current draft to it. Saving is the only
+time prompt content leaves your machine; editing it from the picker and the dashboard stays in sync,
+and signing out wipes the local copy. Manage the library at the dashboard's `/prompts`.
+
 The chip never appears on passwords, one-time codes or card fields, so it cannot read them.
 
 Every action and journey in detail: [docs/features.md](docs/features.md).

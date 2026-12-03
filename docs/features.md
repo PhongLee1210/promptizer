@@ -123,6 +123,31 @@ Three scopes, one of which works today:
 
 Re-enable from the popup's home screen.
 
+## Journey 5 — the optional account and your prompt library
+
+Everything below is opt-in. Until you sign in, none of it exists: no network call, no rail item, no
+picker. The only entry point is the popup's **Account** screen, opened deliberately.
+
+1. Open the popup → **Account** → sign in (or create an account — no email confirmation, you are in
+   right away). The screen shows your identity, the library size and when it last synced.
+2. Focus a composer → the rail gains **My Prompts**. Enter it: a searchable picker with your packs
+   and every prompt. Pick one to load its text into the editable preview, then **Replace** writes it
+   into the field.
+3. Have a result worth keeping? Choose **Save prompt** from the rail: name it (prefilled from your
+   draft) and save. The first-ever save shows a notice — in plain language — that the prompt now
+   lives in your account, and it stays until you dismiss it.
+4. Edit or delete from the picker too: **Edit** reopens the prompt with its title and text; **Delete**
+   asks for confirmation first. Changes land on the server and in the local cache together.
+5. If the prompt changed on the dashboard after your copy was cached, the save is refused and the
+   saved version is shown: keep yours, or take the saved one — never a silent overwrite.
+6. Offline, the picker still opens from the cache, read-only, with an honest note. Save, edit and
+   delete wait for the connection to return.
+7. **Sign out** from the Account screen: the server session is revoked, and the local library,
+   credentials and notice state are wiped from the machine.
+
+The library itself is managed on the dashboard (`/prompts`): create, edit with a live Markdown
+preview and auto-save, delete with confirmation, packs with counts, search and filters.
+
 ## Where the chip appears
 
 The content script matches `<all_urls>`, so any prose field on any site qualifies: `<textarea>`,
@@ -195,6 +220,7 @@ and CI builds leave it off, and a disabled build contains none of its code.
 | **Providers & keys** | Gemini Nano (always connected, no key) plus Anthropic, OpenRouter and OpenAI key fields. Only the last 4 characters are ever stored. |
 | **Suggestions**  | Mode, categories (clarity / gap / conflict), underlines. Persisted, no consumer yet. |
 | **Setup guide**  | The six-step Gemini Nano walkthrough plus **Check again** and **Download model**.    |
+| **Account**      | Optional sign-in, library sync status with **Refresh**, sign-out. Nothing is visible or active until you sign in. |
 
 Home derives one of nine states from the stored state and the active tab's hostname — active, paused,
 site-off, unsupported site, running on a backup, primary unavailable, Nano downloading, Nano needs
