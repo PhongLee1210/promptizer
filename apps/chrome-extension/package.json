@@ -1,7 +1,7 @@
 {
   "name": "@promptizer/chrome-extension",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.2.0",
   "scripts": {
     "dev": "wxt",
     "build": "wxt build && bash scripts/assert-manifest.sh",
