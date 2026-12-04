@@ -1,8 +1,11 @@
 # Architecture
 
-Promptizer is a Chrome extension with two moving parts and no server. A **content script** lives on
-the page you are typing on; a **popup** is the settings surface. There is no background worker, no
-backend, and no third-party runtime code. Nothing ever leaves the machine.
+Promptizer is a Chrome extension plus an optional account service. A **content script** lives on the
+page you are typing on; a **popup** is the settings surface; a **background worker** owns every call
+to the account service. Without an account there is no server at all: rewrites run on-device and
+nothing leaves the machine. With an account, sign-in details and the prompts you deliberately save or
+edit travel to the one Promptizer service (`apps/web`, Next.js on Supabase) — and nothing else ever
+does.
 
 ## The whole system
 
@@ -32,12 +35,13 @@ backend, and no third-party runtime code. Nothing ever leaves the machine.
                             ▼
  ┌─ the popup ───────────────────────────────────────────────┐
  │   on/off · model status · setup guide · site and model    │
- │   preferences                                             │
+ │   preferences · optional account sign-in                  │
  └───────────────────────────────────────────────────────────┘
 ```
 
-Everything the extension can do flows down that single path. There is no second route, no queue, no
-sync, no remote call.
+Everything the extension can do without an account flows down that single path. There is no second
+route, no queue, no background fetch. The optional account adds exactly one channel, described in
+[its own section](#the-optional-account-and-its-one-channel).
 
 ## Four ideas worth knowing
 
@@ -120,6 +124,37 @@ your field, and only on an explicit **Replace**. The extension never presses sen
 
 Result history is per page session and in memory only. Reloading the tab clears it.
 
+## The optional account and its one channel
+
+The account is opt-in, and the extension's signed-out behavior is exactly what it was before accounts
+existed: no network calls, no account code paths, the chip unchanged. The only trace of the feature a
+signed-out user ever sees is the Account screen's sign-in form, reached deliberately from the popup.
+
+Signed in, the shape stays deliberately narrow:
+
+- **One origin.** The extension talks to exactly one service — the dashboard app (`apps/web`, a
+  Next.js server on Supabase). That origin is baked in at build time (`WXT_API_ORIGIN`) and there is
+  no other network reach.
+- **One writer.** The content script never calls the service itself. Save, edit and delete travel as
+  runtime messages to the background worker, which holds the session and makes the call
+  (`entrypoints/background.ts`). A page cannot reach that channel.
+- **Tokens stay in extension storage.** Session tokens live in `storage.local`, scoped to the
+  extension. The sign-in flag the content script watches is written as its own storage event, which
+  carries no token payload. The residual risk — a renderer compromise reading `storage.local`
+  directly — is accepted and recorded in the
+  [T-2.4.3 decision](superpowers/decisions/T-2.4.3-token-reach.md).
+- **The library is a cache, not a second brain.** One authenticated call returns the whole library
+  (prompts, packs, membership) as a snapshot; it lives in `storage.local` with a `fetchedAt` stamp and
+  counts as stale after 15 minutes. Refresh happens on sign-in, on demand from the popup, and when
+  stale. Offline, the picker keeps working read-only from the cache.
+- **Stale writes are refused, not merged.** Every write from the extension carries the `updatedAt` it
+  last saw. If the dashboard changed the prompt since, the server answers 409 with the current copy,
+  and the picker asks the user to choose: keep mine, or take the saved version. The newer server text
+  is never silently overwritten.
+- **Signing out removes the account from the machine.** The server session is revoked; credentials,
+  the library cache and the first-save notice are wiped. What remains is the local-only extension
+  again.
+
 ## Settings and what they actually control
 
 The popup and the content script share exactly one piece of state: **the global on/off switch**.
@@ -148,8 +183,9 @@ translation: `translator.ts` wraps the browser's Translator and LanguageDetector
 `selection-translate.ts` listens for selections and wires the two together. The entrypoint loads them
 with a dynamic `import()` inside the flag check, so a disabled build does not contain them.
 
-They live in the content script because those APIs are not available in workers; there is no
-background entrypoint to host them anyway. Creating a translator requires user activation, so it
+They live in the content script because those APIs are not available in workers. The background
+worker exists, but it is reserved for the account's write channel and stays out of translation.
+Creating a translator requires user activation, so it
 happens inside the button's click handler and is never prewarmed on page load. The chip and the
 translate button never share a target: the chip owns editable fields, translation owns the rest.
 
@@ -160,8 +196,12 @@ Several invariants are enforced by the build rather than by review:
 - The shipped manifest is asserted on every build and release: Manifest V3, Chrome 138 minimum, no
   broad host permissions, no offscreen documents. Permissions are storage and active-tab only.
 - Every colour, elevation and radius goes through a design token; check this during review.
-- A small Puppeteer E2E suite exercises user journeys against a real unpacked build with a stubbed
-  model, so it stays deterministic and offline. Real on-device model behavior needs a manual smoke test.
+- A Puppeteer E2E suite exercises user journeys against a real unpacked build with a stubbed model,
+  so it stays deterministic and offline. A separate suite runs the rail actions against real Gemini
+  Nano, and the web-link suite drives the extension against a real dashboard server. A hand-loaded
+  smoke test remains the final on-device check.
+- The account path never logs prompt content or credentials: the server has no request logging, and
+  the extension logs nothing at all.
 - Releases are tag-driven, and a tag that does not match the declared version fails the build.
 
 For what the extension does from a user's point of view — the nine actions, the journeys, the field

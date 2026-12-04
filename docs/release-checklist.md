@@ -21,7 +21,8 @@ extension is built with; the nine rewrite actions never touch the network.
 
 **Privacy practices — data use**
 
-- Authentication information (email, password) — only to operate the optional account you sign in to.
+- Authentication information (email, password, session tokens) — only to operate the optional account
+  you sign in to.
 - User content (prompt titles and text) — only what you deliberately save, edit or sync for that
   account; never the on-device rewrites, never page content.
 - No analytics, no advertising, no data sold or transferred to third parties.
