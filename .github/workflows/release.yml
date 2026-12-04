@@ -41,8 +41,9 @@ jobs:
 
           WXT_API_ORIGIN="$WXT_API_ORIGIN" pnpm -C apps/chrome-extension run zip
 
+          zip_path="$(ls apps/chrome-extension/.output/*-"$version"-chrome.zip)"
           mkdir -p dist
-          cp "apps/chrome-extension/.output/promptizer-${version}-chrome.zip" dist/
+          cp "$zip_path" "dist/promptizer-${version}-chrome.zip"
           cd dist && sha256sum * > checksums.txt
 
       - name: Publish release
