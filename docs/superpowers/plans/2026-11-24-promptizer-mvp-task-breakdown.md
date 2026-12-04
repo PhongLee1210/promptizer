@@ -719,8 +719,8 @@ after: T-7.1.2
 
 **T-7.3.2 · Extension version bump & release** · 2h · feat
 after: T-7.3.1, T-7.2.2
-- [ ] Version bumped; release checks pass; tag-driven build green
-- [ ] Fresh install + upgrade both verified (existing users keep local-only behavior until they sign in)
+- [x] Version bumped; release checks pass; tag-driven build green — v0.2.0 tagged (08bfd7f); release workflow green; `promptizer-0.2.0-chrome.zip` (389 kB) + `checksums.txt` published, checksum verified; the zip builds with `WXT_API_ORIGIN` from the repository Actions variable (#72), so `background.js` carries the production origin; manifest asserted exact (`["storage","activeTab"]`, Chrome 138)
+- [x] Fresh install + upgrade both verified (existing users keep local-only behavior until they sign in) — fresh: the zip's bytes load in real Chrome, the chip appears, and the model-free journeys (editor-detection 4/4, global-toggle 3/3) pass on the same commit built with the release origin; upgrade: v0.1.2 stores only `promptizer.popupState`, v0.2.0 keeps that key untouched and adds account keys only on sign-in; signed-out parity suites green. The one hand-refine on the literal zip stays with the T-1.1.7 owner smoke.
 
 ---
 
