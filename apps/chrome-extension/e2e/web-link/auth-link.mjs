@@ -7,7 +7,7 @@ import { createAdminClient } from "../../../web/src/lib/server/supabase.ts";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB_DIR = path.resolve(__dirname, "../../../web");
 const WEB_PORT = Number(process.env.WEB_PORT ?? 3303);
-const WEB_ORIGIN = `http://localhost:${WEB_PORT}`;
+const WEB_ORIGIN = process.env.WEB_ORIGIN ?? `http://localhost:${WEB_PORT}`;
 const SERVER_READY_TIMEOUT_MS = 30_000;
 const SERVER_POLL_INTERVAL_MS = 300;
 const UI_TIMEOUT_MS = 8000;
@@ -280,9 +280,11 @@ async function meStatusFromExtension(popup, accessToken) {
 }
 
 await removeLinkUsers();
-const webServer = startWebServer();
+const webServer = WEB_ORIGIN.startsWith("http://localhost:") ? startWebServer() : null;
 try {
-  await waitForWebServer();
+  if (webServer !== null) {
+    await waitForWebServer();
+  }
   await runCase("web-link", async (fixturePage, check, browser) => {
     const web = await browser.newPage();
     await registerOnWeb(web);
@@ -380,6 +382,8 @@ try {
     check("extension sign-out leaves the web app session intact", new URL(web.url()).pathname === "/prompts");
   });
 } finally {
-  stopWebServer(webServer);
+  if (webServer !== null) {
+    stopWebServer(webServer);
+  }
   console.log(`cleanup removed ${await removeLinkUsers()} user(s)`);
 }

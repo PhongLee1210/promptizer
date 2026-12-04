@@ -29,12 +29,17 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Build release assets
+        env:
+          WXT_API_ORIGIN: ${{ vars.WXT_API_ORIGIN }}
         run: |
           version="${VERSION#v}"
           test "$version" = "$(node -p 'require("./apps/chrome-extension/package.json").version')" \
             || { echo "tag $VERSION does not match the extension package version"; exit 1; }
 
-          pnpm -C apps/chrome-extension run zip
+          test -n "$WXT_API_ORIGIN" \
+            || { echo "WXT_API_ORIGIN repository variable is not set to the production origin"; exit 1; }
+
+          WXT_API_ORIGIN="$WXT_API_ORIGIN" pnpm -C apps/chrome-extension run zip
 
           mkdir -p dist
           cp "apps/chrome-extension/.output/promptizer-${version}-chrome.zip" dist/
