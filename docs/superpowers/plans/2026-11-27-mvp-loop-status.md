@@ -5,10 +5,13 @@ Driven by `/mvp-loop` (`.claude/commands/mvp-loop.md`), every 2 hours. States: R
 ## Next loop
 
 1. **Owner actions, in priority order.**
-   - Restore the Vercel production project (promptizer.vercel.app answers `402 DEPLOYMENT_DISABLED`; the
-     build integration is healthy, only serving is cut). That unblocks T-7.1.2, T-7.3.1 and T-7.3.2.
-   - Hand smoke of the unpacked build (T-1.1.7, F-8): chip appears, one real rewrite.
+   - Hand smoke of the unpacked v0.2.0 build (T-1.1.7, F-8): chip appears, one real rewrite.
    - Second-machine sign-out wipe (T-7.1.3 box 2) and the real-site look at the popup/picker (T-5.1.5).
+   - Optional, free, whenever account connectivity from a deployed build should be verified: flip
+     Vercel Deployment Protection to Preview Only and set `EXTENSION_ORIGIN` to the test build's id,
+     then run `WEB_ORIGIN=https://promptizer-phong-lees-projects.vercel.app pnpm -C apps/chrome-extension run test:e2e:web-link` (T-7.1.2/T-7.3.1).
+   - The stale personal-account project behind `promptizer.vercel.app` (402) can be deleted; the
+     team project's production domain is `promptizer-phong-lees-projects.vercel.app`.
 2. **All decisions are approved** (option A each, #67): T-6.3.1, T-6.1.2, T-3.0.1, T-3.1.1,
    T-2.4.3-token-reach.
 3. **All Supabase-gated verification is done.** Web tests 87/87, dashboard e2e ALL PASSED, web-link 18/18
@@ -141,7 +144,7 @@ Proposed Serena memory edit (apply to `web_prompts` once PR #10 merges): "Load f
 | T-7.2.2 | Documentation update | docs | ⇉ | VERIFIED | mvp/T-7.2.2-docs-honesty | main | #70: architecture/features/README honesty pass + store listing consistency |
 | T-7.2.3 | Permission-change explanation | docs | ⇉ | VERIFIED | mvp/T-7.2.3-network-reach | main | #30 (loop 9 fresh verifier PASS at b9d11b9; store declaration draft in PR body) |
 | T-7.3.1 | Service deployment & smoke test | infra |  | PENDING |  |  | BLOCKED: same Vercel production-domain outage; Supabase migrations are applied, secrets live outside the repo |
-| T-7.3.2 | Extension version bump & release | feat |  | PENDING |  |  | BLOCKED: waits for the production origin (also fixes WXT_API_ORIGIN for the release build) |
+| T-7.3.2 | Extension version bump & release | feat |  | VERIFIED | main |  | v0.2.0 released: tag-driven build green, zip + checksums published, production origin baked in; fresh-install and upgrade evidence recorded 2026-12-04 |
 
 ## Loop log
 
@@ -196,4 +199,5 @@ Proposed Serena memory edit (apply to `web_prompts` once PR #10 merges): "Load f
   - F-20 → VERIFIED. No plan boxes ticked (T-6.3.3 was already VERIFIED). Phase 5 sweep skipped (no logged-in browser; the dashboard needs Supabase). No cloud-actionable build work remains (Next loop item 9).
 - 2026-11-29 loop 20 (cloud, ~5 min) — No-op. All decision files still have an empty `APPROVED:`; `main` unchanged (abf75d2); open drafts unchanged since loop 19 (newest update #50 at 00:43Z, no new human comments); Supabase probe still 000 (F-1). Nothing dispatched; no tasks moved, no PRs opened, no plan boxes ticked. Owner not re-notified (same blockers as loop 19).
 - 2026-11-29 loop 21 (cloud, ~5 min) — No-op. All decision files still have an empty `APPROVED:`; `main` unchanged (abf75d2); open drafts unchanged since loop 19 (newest update #50 at 00:43Z, no new comments); Supabase probe still 000, refused by the egress proxy (F-1). Nothing dispatched; no tasks moved, no PRs opened, no plan boxes ticked. Owner not re-notified (same blockers as loop 19).
+- 2026-12-04 free-tier release session — The owner chose free-tier-only with the deployed run skipped. #72 landed (release builds with `WXT_API_ORIGIN` from a new repository Actions variable; the web-link journey accepts `WEB_ORIGIN` for a deployed target). Fixed the stale zip filename (the workspace rename had changed WXT's zip name; the workflow now copies to the canonical `promptizer-<version>-chrome.zip` via glob) and retagged. **v0.2.0 released**: workflow green, `promptizer-0.2.0-chrome.zip` (389 kB) + `checksums.txt` published, checksum verified, `background.js` carries `https://promptizer-phong-lees-projects.vercel.app`, manifest exact. Fresh-install: the zip's bytes load in real Chrome, chip appears, editor-detection 4/4 + global-toggle 3/3 green on the same commit built with the release origin; the model-dependent refine on the literal zip stays with the owner's T-1.1.7 hand smoke. Upgrade: v0.1.2 writes only `promptizer.popupState`; v0.2.0 preserves it and adds account keys only on sign-in. T-7.3.2 → VERIFIED. T-7.1.2 and T-7.3.1 stay open per the owner's skip decision (production is auth-gated; flipping Deployment Protection to Preview Only and setting `EXTENSION_ORIGIN` remain the two free actions whenever account connectivity from a deployed build should be verified; the release zip's account features report unreachable until then).
 - 2026-12-03 owner-driven completion session (local, on the owner's machine) — Every Supabase-gated suite ran live: web tests 87/87 (accounts 14, prompts API 19, library snapshot 3), dashboard e2e ALL PASSED, web-link 18/18. All five blank decisions approved option A in #67. #27 rebased and merged (F-10 now on main). T-6.2.3 recovered from closed #45 as #68 (journey + wait fixes) plus a new fix: Chrome's Accessibility.queryAXTree hangs on a popup page backgrounded for minutes, so the journey reopens the popup before sign-out. F-14 closed by #69 (sign-in flag in its own storage event, no token payload on the flag event, residual risk documented in features.md). F-18 not reproduced: the web-link journey drives worker + popup renewal traffic with the session intact. T-7.2.1 verified with a canary log probe (register/sign-in/create/search — 152 bytes of server output, no canaries) and #70 landed the T-7.2.2 docs honesty pass. 38 plan boxes ticked. Still open: T-1.1.7 hand smoke (F-8), T-5.1.5 real-site look, T-4.3.2 sidebar counts (owner-deferred), T-7.1.3 second-machine wipe (owner), and T-7.1.2/T-7.3.1/T-7.3.2 — the Vercel production domain answers 402 DEPLOYMENT_DISABLED, an owner billing/project action.
