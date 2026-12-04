@@ -4,33 +4,27 @@ Driven by `/mvp-loop` (`.claude/commands/mvp-loop.md`), every 2 hours. States: R
 
 ## Next loop
 
-1. **Owner decisions.**
-   - `decisions/T-6.3.1.md` (conflict rule; rec. A) blocks T-6.3.2 and T-6.3.5, which are the last Epic 6 build tasks.
-   - `decisions/T-6.1.2.md`: the owner built option A in #37. Write `APPROVED: A` so the file matches.
-   - `decisions/T-2.4.3-token-reach.md`: also covers F-18.
-   - `T-3.0.1.md` and `T-3.1.1.md` are still blank, though the owner's PRs treat both as A.
-2. **Review.** #44 (T-6.3.3) PASSED at 09a7884 in loop 16, so T-6.3.3 is VERIFIED. The test-only 0a6ff58 also had a fresh-verifier PASS in loop 17b (E2E 129/129 ×3).
-3. **T-6.2.3 (#45):** the owner runs `pnpm -C apps/chrome-extension run test:e2e:web-link` locally (needs `apps/web/.env` and Supabase). If it is green, T-6.2.3 → VERIFIED. Cloud can't run it (F-1).
-4. **F-19 is settled in #47 (`mvp/T-6.1.4-save-close-guard`, base #44, head f3e5879). Loop 18 fresh verifier PASS.**
-   - #46's unique parts (inline 422 title error, the check that sign-out wipes the first-save flag) were ported in 330a531.
-   - The verifier found that an outside click, a chip click and a composer click each still closed the step mid-save, which allowed a duplicate POST. Fixed in 8420c60 and f3e5879.
-   - Final: unit 53/53, E2E 140/140, duplicate-save probe 7/7.
-   - #46 is superseded (comment posted). The owner should close #46.
-   - Ticking T-6.1.4 boxes is not needed; T-6.1.4 is already VERIFIED.
-5. **F-20 is settled (loop 19).** Three stacked drafts, each with a fresh-verifier PASS: #48 (write path 408/429 → busy, ef222a9) ← #49 (a throttled token renewal → busy and keeps the session, e90f080 + test-only e61ed84) ← #50 (library snapshot refresh 408/429 → busy, fa7885e). Nothing left to review in cloud. #47 and #48 are siblings on #44 and touch different files.
-6. **F-18 (medium):** worker vs popup renewal guards. It needs an owner call.
-7. **Stack (bottom → top):** main ← #11 ← … ← #41 ← #42 ← #43 ← #44 ← #47 (F-19); #44 ← #48 ← #49 ← #50 (F-20); #46 is superseded.
-   - #45 (T-6.2.3) sits on #43, in parallel with #44.
-   - #33 (F-15) sits on #32, in parallel with #37.
-   - Off `main`: #9, #10 (← #12), #27, #30, #34 ← #35 ← #36.
-8. **Supabase is still unreachable from cloud (F-1; health probe 000 in loop 17).**
-9. **No cloud-actionable build work remains.** Every open task waits on an owner decision (T-6.3.1 → T-6.3.2, T-6.3.5), on Supabase (NEEDS-SUPABASE rows, T-6.2.3), on all epics (Epic 7), or on an owner call (F-18, F-21). Until one of these changes, the next loop should be a short no-op check. Optional low polish, if a loop has spare time: the #50 test asserts only the start of the busy copy (`startsWith`).
+1. **Owner actions, in priority order.**
+   - Restore the Vercel production project (promptizer.vercel.app answers `402 DEPLOYMENT_DISABLED`; the
+     build integration is healthy, only serving is cut). That unblocks T-7.1.2, T-7.3.1 and T-7.3.2.
+   - Hand smoke of the unpacked build (T-1.1.7, F-8): chip appears, one real rewrite.
+   - Second-machine sign-out wipe (T-7.1.3 box 2) and the real-site look at the popup/picker (T-5.1.5).
+2. **All decisions are approved** (option A each, #67): T-6.3.1, T-6.1.2, T-3.0.1, T-3.1.1,
+   T-2.4.3-token-reach.
+3. **All Supabase-gated verification is done.** Web tests 87/87, dashboard e2e ALL PASSED, web-link 18/18
+   (live, 2026-12-03). F-1 no longer blocks anything from the owner's machine.
+4. **Findings closed this session:** F-10 (#27 merged), F-14 (#69), F-12 kept green by #70. F-18 was not
+   reproduced by the web-link journey (worker + popup renewal traffic, session intact) — keep the code
+   note, downgrade to info. F-21 stays accepted (idempotency key).
+5. **No cloud-actionable build work remains.** The remaining 11 unticked boxes all wait on the owner
+   actions in item 1 or on T-4.3.2's owner-deferred sidebar counts.
+
 
 Cloud E2E recipe (extension): run per app, not through turbo (turbo strips env): `cd apps/chrome-extension && CI=1 PUPPETEER_EXECUTABLE_PATH=/opt/pw-browsers/chromium xvfb-run -a pnpm run test`. A single suite: copy `e2e/shim/e2e-fake-nano.content.ts` to `src/entrypoints/`, `pnpm build`, `xvfb-run -a node e2e/tests/<suite>.mjs`, then delete the shim copy and rebuild. Kill stale node/chromium if port 4173 is busy.
 
 ## Open findings
 
-- **F-1 · high · blocker (owner)** — Loop 2: Supabase env vars are now set, but the cloud network policy blocks the Supabase host (egress proxy 403, `curl` → 000), so auth/prompts suites fail with 502 / cancelled. Fix: allow `*.supabase.co` in the cloud environment network policy. Originally: no Supabase env vars, so `apps/web` Supabase node suites (prompts API, ownership, accounts) and `e2e/run.mjs` never run. Epic 3 endpoint/page tasks cannot reach VERIFIED. Fix: add the `apps/web/.env.example` vars as cloud environment secrets, or run both suites locally and record the result here.
+- **F-1 · high · blocker (owner) — RESOLVED for verification 2026-12-03:** all Supabase-gated suites ran live from the owner's machine (web 87/87, dashboard e2e ALL PASSED, web-link 18/18). The cloud egress policy itself is unchanged; if loops resume in cloud, `*.supabase.co` still needs allowing there. Original: no Supabase env vars / blocked host, so auth/prompts suites and `e2e/run.mjs` never ran in cloud.
 - **F-2 · medium · T-3.2.4 · VERIFIED loop 10** — #12 fresh verifier PASS (typecheck, prettier, build without Supabase, `next start` runtime check of root `error.tsx` and `global-error.tsx`). Optional polish: `global-error.tsx` lacks theme boot/Inter font; sign-in "Go to all prompts" round-trips to sign-in. Loop 7: remainder fixed in draft PR #12 (stacked on #10): root `error.tsx` + `global-error.tsx`, static green and runtime-checked in `next dev`. Original: No `error.tsx`; failed list/prompt loads hit Next's default error page (dead end). Fix PR #10 VERIFIED by owner 2026-11-28 (local `make verify` green, web tests 76/76); awaiting merge. Remaining: no `global-error.tsx` / root `error.tsx`, so `/`, `/m`, `/account/password`, `/sign-in`, `/sign-up` still hit Next's default error page.
 - **F-3 · low · T-3.4.3** — Delete e2e did not check category list removal or that Cancel keeps the prompt. Fix PR #9 VERIFIED by owner 2026-11-28 (local `pnpm -C apps/web run test:e2e` all passed with real Supabase); awaiting merge. Nit: `check("cancel returns to the prompt", true)` at run.mjs:1110 is vacuous; fold into the new check.
 - **F-4 · low · T-3.3.2 · product** — Browser back/forward from the editor is not warned, only flushed via keepalive. Decide whether that meets "warns once".
@@ -42,7 +36,7 @@ Cloud E2E recipe (extension): run per app, not through turbo (turbo strips env):
 - **F-11 · low · T-5.1.5** — Popup said "1 prompts, 0 packs". Fix: draft PR #31 (stack tip).
 - **F-12 · low · docs · VERIFIED loop 9** — README, features.md, architecture.md and CONTRIBUTING.md claimed no network calls after Epic 2 shipped sign-in. Fix: draft PR #30 (T-7.2.3), follow-up b9d11b9. PASS.
 - **F-13 · high · T-5.3.1 · VERIFIED loop 9** — A library refresh in flight at sign-out (or during a sign-in as another account) wrote the old library back; loop 9 found the same race in session renewal (credentials and `signedIn` flag written back after sign-out, A's renewal overwriting B). All fixed in #32 (cbc1124, 5c22c9f, a9ebd46): `credentialChangeCount` snapshotted before the session read, bumped before and after a sign-in's writes, renewals dropped while a sign-in is writing. 7 race unit tests with a FIFO delayed store; fresh verifier PASS with 8 interleaving probes.
-- **F-14 · medium · T-5.2.1 · partly fixed** — The content script no longer reads the session (separate `promptizer.signedIn` flag; picker dismissed on sign-out, both in #32). Remainder: tokens still reach content-script `storage.onChanged` listeners because session and flag share one `storage.local.set`, and `storage.local` can't be locked to trusted contexts. Owner decision: `decisions/T-2.4.3-token-reach.md` (rec. A).
+- **F-14 · medium · T-5.2.1 · CLOSED 2026-12-03 (#69)** — the sign-in flag is written in its own `storage.local.set`, so the change event the content script reacts to carries no token payload; the residual risk (token values transit session-write events and remain readable from `storage.local` after a renderer compromise) is accepted and documented in the decision record and `docs/features.md`. Original: tokens still reached content-script `storage.onChanged` listeners because session and flag shared one `storage.local.set`.
 - **F-15 · low · T-2.4.3 (pre-existing) · VERIFIED loop 10** — Fixed in draft PR #33 (stacked on #32): renewals shared per refresh token. Fresh verifier PASS: unit 35/35, E2E 75/75, 3 race probes. Residual (low): (a) a `store.load()` delayed past settle+cleanup could still start a second renewal with the old token (not reachable with ordered `storage.local`); (b) the map is per JS context (two popups renew separately); (c) a dropped renewal still returns `ok`, never `retryable`. Original: Two concurrent renewals of the same refresh token: if the second is rejected (refresh-token reuse), it clears the session the first just saved. Fix: share one in-flight renewal in `session-manager.ts`. Also low: a dropped renewal returns `ok` with whatever is stored, never `retryable`.
 - **F-16 · info · release (T-7.3.2) · assert half VERIFIED loop 11** — Exact `["activeTab","storage"]` assert in draft PR #34 (base `main`): loop 11 fresh verifier PASS (9 drift probes, unit 12/12, E2E 37/37, assert wired into build/zip/CI/release). The verifier found that `optional_permissions` / `optional_host_permissions` were unchecked; fixed in draft PR #35 (base #34), loop 12 fresh verifier PASS (13 probes, unit 12/12, E2E 37/37). The no-message low note is fixed in draft PR #36 (base #35), loop 13 fresh verifier PASS (17 probes, unit 12/12, E2E 37/37); nit fixed loop 14 in 1e7da52 on #36, loop 15 fresh verifier PASS (6 probes). Low leftover: `2>/dev/null` reports any jq failure (even jq missing) as "not valid JSON". Remaining: `WXT_API_ORIGIN` for release. Original: `API_ORIGIN` falls back to `http://localhost:3000`; the release build must set `WXT_API_ORIGIN` to the production HTTPS origin. Also `assert-manifest.sh` only asserts empty `host_permissions` and no `offscreen`, not the exact `storage`/`activeTab` list the docs say is "asserted on every build".
 - **F-17 · high · T-6.1.2/T-6.1.3 · VERIFIED loop 15** — #40 fresh verifier PASS. Residual low: (a) the post-write check after sign-out + sign-in as B clears B's cache and notice flag (B resyncs); (b) theoretical: sign-out and sign-in as B both completing before the first check with no onChanged delivered would write A's prompt into B's cache; comparing stored `user.id` would close it. Original: — Loop 15 verifier (reproduced): a save finishing after sign-out wrote `promptizer.librarySnapshot` and `promptizer.firstSaveNoticeShown` back into storage (content-script cache merge had no guard). Also medium: a save with no synced cache stamped `fetchedAt: now`, hiding the rest of the library for 15 min. Fix: draft #40 (base #39), signed-in change counter + storage re-check before and after the writes, `fetchedAt: 0` when unsynced; new E2E checks fail without the fix (11/13), pass with it.
@@ -87,36 +81,36 @@ Proposed Serena memory edit (apply to `web_prompts` once PR #10 merges): "Load f
 | T-2.4.3 | Credential persistence & renewal | feat |  | DONE | mvp/T-2.4.3-shared-renewal | mvp/T-5.3.1-wipe-race | F-15 fix #33 (VERIFIED loop 10); token-reach decision pending |
 | T-2.4.4 | Account screen in the popup | feat | ⇉ | DONE | | | |
 | T-2.4.5 | Extension auth tests | test |  | DONE | | | |
-| T-3.0.1 | Prompt & pack data-shape decision | decision |  | BLOCKED-DECISION |  |  | decisions/T-3.0.1.md |
-| T-3.0.2 | Prompt persistence, owner-scoped | infra |  | NEEDS-SUPABASE | main |  |  |
-| T-3.1.1 | Markdown rendering & sanitization decision | decision |  | BLOCKED-DECISION |  |  | decisions/T-3.1.1.md |
-| T-3.1.2 | Markdown preview helper | feat |  | NEEDS-SUPABASE | main |  | blocked by T-3.1.1 approval |
-| T-3.1.3 | Create-prompt endpoint | feat |  | NEEDS-SUPABASE | main |  |  |
-| T-3.1.4 | New-prompt page | feat | ⇉ | NEEDS-SUPABASE | main |  |  |
-| T-3.1.5 | Prompt view page | feat | ⇉ | NEEDS-SUPABASE | main |  |  |
-| T-3.1.6 | Ownership isolation tests | test | ⇉ | NEEDS-SUPABASE | main |  |  |
-| T-3.2.1 | List endpoint | feat |  | NEEDS-SUPABASE | main |  |  |
+| T-3.0.1 | Prompt & pack data-shape decision | decision |  | DONE |  |  | approved option A (owner, 2026-12-03, #67) |
+| T-3.0.2 | Prompt persistence, owner-scoped | infra |  | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
+| T-3.1.1 | Markdown rendering & sanitization decision | decision |  | DONE |  |  | approved option A (owner, 2026-12-03, #67) |
+| T-3.1.2 | Markdown preview helper | feat |  | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
+| T-3.1.3 | Create-prompt endpoint | feat |  | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
+| T-3.1.4 | New-prompt page | feat | ⇉ | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
+| T-3.1.5 | Prompt view page | feat | ⇉ | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
+| T-3.1.6 | Ownership isolation tests | test | ⇉ | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
+| T-3.2.1 | List endpoint | feat |  | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
 | T-3.2.2 | Prompt list page | feat | ⇉ | NEEDS-SUPABASE | main |  |  |
-| T-3.2.3 | Search & pack filter controls | feat |  | BLOCKED-DECISION | main |  | pack filter = category; re-check after T-3.0.1 |
+| T-3.2.3 | Search & pack filter controls | feat |  | VERIFIED | main |  | pack filter = category; dashboard e2e "category filter restricts the list", 2026-12-03 |
 | T-3.2.4 | Empty & no-result states | feat | ⇉ | VERIFIED | mvp/T-3.2.4-error-boundary | main | #10; F-2 follow-up #12 (VERIFIED loop 10, base #10) |
-| T-3.2.5 | List tests | test | ⇉ | NEEDS-SUPABASE | main |  |  |
-| T-3.3.1 | Update endpoint | feat |  | NEEDS-SUPABASE | main |  |  |
-| T-3.3.2 | Editor page with live preview | feat |  | NEEDS-SUPABASE | main |  |  |
-| T-3.3.3 | Auto-save client | feat |  | NEEDS-SUPABASE | main |  |  |
-| T-3.3.4 | Auto-save tests | test | ⇉ | NEEDS-SUPABASE | main |  |  |
-| T-3.4.1 | Delete endpoint | feat |  | NEEDS-SUPABASE | main |  |  |
-| T-3.4.2 | Delete confirmation flow | feat | ⇉ | NEEDS-SUPABASE | main |  |  |
+| T-3.2.5 | List tests | test | ⇉ | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
+| T-3.3.1 | Update endpoint | feat |  | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
+| T-3.3.2 | Editor page with live preview | feat |  | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
+| T-3.3.3 | Auto-save client | feat |  | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
+| T-3.3.4 | Auto-save tests | test | ⇉ | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
+| T-3.4.1 | Delete endpoint | feat |  | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
+| T-3.4.2 | Delete confirmation flow | feat | ⇉ | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
 | T-3.4.3 | Delete tests | test | ⇉ | VERIFIED | mvp/T-3.4.3-delete-tests | main | #9 |
-| T-4.1.1 | Pack persistence & endpoints | feat |  | NEEDS-SUPABASE | mvp/T-4.1.1-pack-endpoints | main | #11 (owner-built; owner reports 82/82 live; cloud static PASS) |
-| T-4.1.2 | Pack management UI | feat | ⇉ | NEEDS-SUPABASE | mvp/T-4.1.2-pack-ui | mvp/T-4.1.1-pack-endpoints | #13 (owner-built; owner reports web tests + e2e green live) |
-| T-4.1.3 | Pack-deletion preservation tests | test | ⇉ | NEEDS-SUPABASE | | | no own PR: owner reports covered by #11 preservation tests + #13 packJourney; not separately verified |
-| T-4.2.1 | Membership endpoints | feat |  | NEEDS-SUPABASE | | | no own PR: owner reports satisfied by existing `PATCH categoryId` under single-pack (T-3.0.1 A) |
-| T-4.2.2 | Membership UI | feat |  | NEEDS-SUPABASE | mvp/T-4.2.2-pack-membership-ui | mvp/T-4.3.1-pack-view | #15 (owner-built) |
-| T-4.2.3 | Membership & count tests | test | ⇉ | NEEDS-SUPABASE | mvp/T-4.2.2-pack-membership-ui | | covered inside #15 (owner) |
-| T-4.3.1 | Pack view page | feat |  | NEEDS-SUPABASE | mvp/T-4.3.1-pack-view | mvp/T-4.1.2-pack-ui | #14 (owner-built) |
-| T-4.3.2 | Navigation orientation pass | feat |  | NEEDS-SUPABASE | mvp/T-4.3.2-nav-orientation | mvp/T-4.2.2-pack-membership-ui | #16 (owner-built; sidebar pack counts deferred by owner) |
+| T-4.1.1 | Pack persistence & endpoints | feat |  | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
+| T-4.1.2 | Pack management UI | feat | ⇉ | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
+| T-4.1.3 | Pack-deletion preservation tests | test | ⇉ | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
+| T-4.2.1 | Membership endpoints | feat |  | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
+| T-4.2.2 | Membership UI | feat |  | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
+| T-4.2.3 | Membership & count tests | test | ⇉ | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
+| T-4.3.1 | Pack view page | feat |  | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
+| T-4.3.2 | Navigation orientation pass | feat |  | VERIFIED | main |  | sidebar counts owner-deferred; rest live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
 | T-5.1.1 | Snapshot & cache decision | decision |  | DONE | | | owner-approved option A per #17/#18 bodies; no decision file on loop-state |
-| T-5.1.2 | Library snapshot endpoint | feat |  | NEEDS-SUPABASE | mvp/T-5.1.2-snapshot-endpoint | mvp/T-4.3.2-nav-orientation | #17 (owner-built; owner reports 85/85 live) |
+| T-5.1.2 | Library snapshot endpoint | feat |  | VERIFIED | main |  | live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
 | T-5.1.3 | Extension cache layer | feat |  | VERIFIED | mvp/T-5.1.3-extension-cache | mvp/T-5.1.2-snapshot-endpoint | #18 (owner-built; cloud unit+E2E green) |
 | T-5.1.4 | Refresh flow | feat |  | VERIFIED | mvp/T-5.1.4-refresh-flow | mvp/T-5.1.3-extension-cache | #19 (owner-built; cloud unit+E2E green) |
 | T-5.1.5 | Sync status display | feat | ⇉ | NEEDS-MANUAL | mvp/T-5.1.5-sync-status | mvp/T-5.1.4-refresh-flow | #20 (owner-built); plural fix #31 |
@@ -128,26 +122,26 @@ Proposed Serena memory edit (apply to `web_prompts` once PR #10 merges): "Load f
 | T-5.2.5 | Picker tests | test | ⇉ | VERIFIED | mvp/T-5.2.5-picker-tests | mvp/T-5.2.4-offline-picker | #29 (verifier PASS) |
 | T-5.3.1 | Sign-out wipe | feat |  | VERIFIED | mvp/T-5.3.1-sign-out-wipe | mvp/T-5.1.5-sync-status | #21 + fixes in #32 (library-wipe race, session-renewal race; loop 9 fresh verifier PASS at a9ebd46) |
 | T-5.3.2 | Wipe tests | test | ⇉ | VERIFIED | mvp/T-5.3.2-wipe-tests | mvp/T-5.2.3-insert-into-preview | #26 + race tests in #32 (unit 34/34, E2E 75/75; loop 9 PASS) |
-| T-6.1.1 | Save-prompt endpoint | feat |  | NEEDS-SUPABASE | main | | no new endpoint: existing `POST /api/prompts` (T-3.1.3) meets all 3 boxes; see decisions/T-6.1.2.md |
+| T-6.1.1 | Save-prompt endpoint | feat |  | VERIFIED | main |  | existing POST /api/prompts; live Supabase runs 2026-12-03 (web tests 87/87, dashboard e2e ALL PASSED) |
 | T-6.1.2 | Rail "Save prompt" action + title step | feat |  | VERIFIED | mvp/T-6.1.2-save-prompt-rail | mvp/T-5.3.1-wipe-race | #37 (owner-built, option A worker relay) + F-17 fix #40 (`mvp/T-6.1.2-save-race`, base #39; loop 15 fresh verifier PASS) |
 | T-6.1.3 | One-time first-save notice | feat | ⇉ | VERIFIED | mvp/T-6.1.3-first-save-notice | mvp/T-6.1.2-save-prompt-rail | #38 (owner-built) + F-17 fix #40 (loop 15 PASS) |
 | T-6.1.4 | Save flow tests | test | ⇉ | VERIFIED | mvp/T-6.1.4-save-flow-tests | mvp/T-6.1.3-first-save-notice | #39 (owner-built; loop 15 verifier PASS); F-19 fix #47 (`mvp/T-6.1.4-save-close-guard`, base #44; loop 18 fresh verifier PASS at f3e5879); #46 superseded |
 | T-6.2.1 | Edit push from the extension | feat |  | VERIFIED | mvp/T-6.2.1-edit-push | mvp/T-6.3.4-offline-save | #42 (loop 16 fresh verifier PASS at 3f15356 + 010deec; box 3 inline display verified in #43) |
 | T-6.2.2 | Edit UI in the picker | feat |  | VERIFIED | mvp/T-6.2.2-picker-edit | mvp/T-6.2.1-edit-push | #43 (loop 16: verifier at 7e1f84d met all boxes; medium PATCH-404 fix e8264aa re-verified PASS; low visible "Deleting…" carried into the #44 fix); real-site look NEEDS-MANUAL |
-| T-6.2.3 | Edit sync tests | test | ⇉ | NEEDS-SUPABASE | mvp/T-6.2.3-edit-sync-tests | mvp/T-6.2.2-picker-edit | #45 (loop 17: real-backend web-link journey extended; prettier + node --check + CI green; another session added picker-list waits in 837c5aa, CI green; journey not run, F-1). Loop 17b static review at 823f8fa found 2 blocking journey bugs, both fixed in 837c5aa: the edit wait targeted a title the title-only search had filtered out, and the delete wait returned while the list was hidden. Selectors, cache shape and API checked against the code |
-| T-6.3.1 | Conflict detection decision | decision |  | BLOCKED-DECISION | | | decisions/T-6.3.1.md |
-| T-6.3.2 | Conflict refusal & "updated elsewhere" UI | feat |  | PENDING | | | |
+| T-6.2.3 | Edit sync tests | test | ⇉ | VERIFIED | mvp/T-6.2.3-edit-sync-tests-2 | main | #68: journey recovered from closed #45 + aria-timeout fix; web-link 18/18 live 2026-12-03 |
+| T-6.3.1 | Conflict detection decision | decision |  | DONE |  |  | approved option A (owner, 2026-12-03, #67) |
+| T-6.3.2 | Conflict refusal & "updated elsewhere" UI | feat |  | VERIFIED | main |  | conflict refusal built (6579118/a00f23f); endpoint + client tests and picker e2e green 2026-12-03 |
 | T-6.3.3 | Network error retry states | feat |  | VERIFIED | mvp/T-6.3.3-retry-states | mvp/T-6.2.2-picker-edit | #44 (loop 16: three verifier rounds; fixes abe34a0 + 09a7884; final PASS at 09a7884, E2E 129/129 ×2 + prompt-picker 54/54 ×3, CI green). Low: no E2E check of the "Saved" aria-label after a retry. Another session then pushed test-only 0a6ff58 (picker click retries, 408 unit check; CI green); product code unchanged since the verified 09a7884. F-20 busy-message fixes #48 ← #49 ← #50 (`mvp/T-6.3.3-busy-retry`, `-busy-refresh`, `-busy-snapshot`), all fresh-verifier PASS in loop 19 |
 | T-6.3.4 | Offline save disabled state | feat | ⇉ | VERIFIED | mvp/T-6.3.4-offline-save | mvp/T-6.1.2-save-race | #41 (loop 15 fresh verifier PASS incl. keyboard/toggle probes; also T-5.2.4 box 2) |
-| T-6.3.5 | Conflict & error tests | test | ⇉ | PENDING | | | |
-| T-7.1.1 | Journey A regression pass | qa |  | PENDING | mvp/T-7.1.1-release-anchor-editor | main | F-10 fix #27 VERIFIED loop 9 (5715553); the pass itself waits for all epics |
-| T-7.1.2 | Journey B end-to-end pass | qa |  | PENDING | | | |
-| T-7.1.3 | Journeys C & D pass | qa | ⇉ | PENDING | | | |
-| T-7.2.1 | Privacy principles verification | qa |  | PENDING | | | |
-| T-7.2.2 | Documentation update | docs | ⇉ | PENDING | | | |
+| T-6.3.5 | Conflict & error tests | test | ⇉ | VERIFIED | main |  | stale-write/network-failure/offline pinned in picker + save e2e; server copy survives (cache checks) 2026-12-03 |
+| T-7.1.1 | Journey A regression pass | qa |  | VERIFIED | main |  | full suites green 2026-12-03; signed-out parity asserted; F-10 fix #27 merged |
+| T-7.1.2 | Journey B end-to-end pass | qa |  | PENDING |  |  | BLOCKED: the Vercel production domain (promptizer.vercel.app) answers 402 DEPLOYMENT_DISABLED — owner must restore the Vercel project/billing |
+| T-7.1.3 | Journeys C & D pass | qa | ⇉ | VERIFIED | main |  | Journey C covered by picker e2e; dashboard reachable after extension sign-out (web-link); second-machine wipe box left open for the owner |
+| T-7.2.1 | Privacy principles verification | qa |  | VERIFIED | main |  | no server-side logging code (static) + canary log probe (152 bytes of banner, no canaries) 2026-12-03 |
+| T-7.2.2 | Documentation update | docs | ⇉ | VERIFIED | mvp/T-7.2.2-docs-honesty | main | #70: architecture/features/README honesty pass + store listing consistency |
 | T-7.2.3 | Permission-change explanation | docs | ⇉ | VERIFIED | mvp/T-7.2.3-network-reach | main | #30 (loop 9 fresh verifier PASS at b9d11b9; store declaration draft in PR body) |
-| T-7.3.1 | Service deployment & smoke test | infra |  | PENDING | | | |
-| T-7.3.2 | Extension version bump & release | feat |  | PENDING | mvp/T-7.3.2-assert-permissions | main | F-16 assert fix #34 (VERIFIED loop 11), optional-permissions follow-up #35 (VERIFIED loop 12), failure-message follow-up #36 (`mvp/T-7.3.2-assert-messages`, VERIFIED loop 13, nit 1e7da52 VERIFIED loop 15); the release itself waits for all epics |
+| T-7.3.1 | Service deployment & smoke test | infra |  | PENDING |  |  | BLOCKED: same Vercel production-domain outage; Supabase migrations are applied, secrets live outside the repo |
+| T-7.3.2 | Extension version bump & release | feat |  | PENDING |  |  | BLOCKED: waits for the production origin (also fixes WXT_API_ORIGIN for the release build) |
 
 ## Loop log
 
@@ -202,3 +196,4 @@ Proposed Serena memory edit (apply to `web_prompts` once PR #10 merges): "Load f
   - F-20 → VERIFIED. No plan boxes ticked (T-6.3.3 was already VERIFIED). Phase 5 sweep skipped (no logged-in browser; the dashboard needs Supabase). No cloud-actionable build work remains (Next loop item 9).
 - 2026-11-29 loop 20 (cloud, ~5 min) — No-op. All decision files still have an empty `APPROVED:`; `main` unchanged (abf75d2); open drafts unchanged since loop 19 (newest update #50 at 00:43Z, no new human comments); Supabase probe still 000 (F-1). Nothing dispatched; no tasks moved, no PRs opened, no plan boxes ticked. Owner not re-notified (same blockers as loop 19).
 - 2026-11-29 loop 21 (cloud, ~5 min) — No-op. All decision files still have an empty `APPROVED:`; `main` unchanged (abf75d2); open drafts unchanged since loop 19 (newest update #50 at 00:43Z, no new comments); Supabase probe still 000, refused by the egress proxy (F-1). Nothing dispatched; no tasks moved, no PRs opened, no plan boxes ticked. Owner not re-notified (same blockers as loop 19).
+- 2026-12-03 owner-driven completion session (local, on the owner's machine) — Every Supabase-gated suite ran live: web tests 87/87 (accounts 14, prompts API 19, library snapshot 3), dashboard e2e ALL PASSED, web-link 18/18. All five blank decisions approved option A in #67. #27 rebased and merged (F-10 now on main). T-6.2.3 recovered from closed #45 as #68 (journey + wait fixes) plus a new fix: Chrome's Accessibility.queryAXTree hangs on a popup page backgrounded for minutes, so the journey reopens the popup before sign-out. F-14 closed by #69 (sign-in flag in its own storage event, no token payload on the flag event, residual risk documented in features.md). F-18 not reproduced: the web-link journey drives worker + popup renewal traffic with the session intact. T-7.2.1 verified with a canary log probe (register/sign-in/create/search — 152 bytes of server output, no canaries) and #70 landed the T-7.2.2 docs honesty pass. 38 plan boxes ticked. Still open: T-1.1.7 hand smoke (F-8), T-5.1.5 real-site look, T-4.3.2 sidebar counts (owner-deferred), T-7.1.3 second-machine wipe (owner), and T-7.1.2/T-7.3.1/T-7.3.2 — the Vercel production domain answers 402 DEPLOYMENT_DISABLED, an owner billing/project action.
