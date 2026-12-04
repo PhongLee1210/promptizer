@@ -397,7 +397,7 @@ after: T-3.3.3
 **T-3.4.1 · Delete endpoint** · 1h · feat
 after: T-3.0.2
 - [x] Owner-only delete; foreign/missing id → not-found
-- [ ] Prompt removed from every list and pack membership — covered by draft PR #9 (mvp/T-3.4.3-delete-tests), verified locally against live Supabase, not yet merged
+- [x] Prompt removed from every list and pack membership — PR #9 merged (5b493d7); web e2e live 2026-12-03: "deleted prompt leaves the list", "deleted prompt leaves its category list", "deleting a prompt keeps its category"
 - [x] Endpoint tests included
 
 **T-3.4.2 · Delete confirmation flow** · 1.5h · feat ⇉
@@ -428,20 +428,20 @@ review per the loop's own rule that the builder can't self-certify.
 
 **T-4.1.1 · Pack persistence & endpoints** · 2.5h · feat
 after: T-3.0.1
-- [ ] Create, rename, delete packs, owner-scoped; name required with a friendly error
-- [ ] Deleting a pack leaves every prompt in it fully intact and still listed under All prompts
-- [ ] Tests cover the preservation rule explicitly
+- [x] Create, rename, delete packs, owner-scoped; name required with a friendly error — live Supabase suite 2026-12-03: pack subtests (create/rename/delete, name errors, ownership) all green
+- [x] Deleting a pack leaves every prompt in it fully intact and still listed under All prompts — "deleting a pack preserves every prompt in it, uncategorized but still listed"
+- [x] Tests cover the preservation rule explicitly — `apps/web/tests/prompts.test.ts` pack suite, green against live Supabase
 
 **T-4.1.2 · Pack management UI** · 2h · feat ⇉
 after: T-4.1.1 (contract sketched)
-- [ ] Create-rename-delete reachable from the sidebar packs section
-- [ ] Delete confirms first, with the "prompts are kept" explanation in the dialog
-- [ ] Follows dashboard shell conventions
+- [x] Create-rename-delete reachable from the sidebar packs section — web e2e live 2026-12-03: "sidebar lists a packs section" plus the create/rename/delete pack journeys
+- [x] Delete confirms first, with the "prompts are kept" explanation in the dialog — "delete confirmation names the pack and explains prompts are kept"
+- [x] Follows dashboard shell conventions — pack pages compose the shared app shell and PageHeader layout
 
 **T-4.1.3 · Pack-deletion preservation tests** · 1.5h · test ⇉
 after: T-4.1.1
-- [ ] Pack with members deleted → all prompts remain, counts correct, no orphans in listings
-- [ ] Rule pinned in the workspace suite
+- [x] Pack with members deleted → all prompts remain, counts correct, no orphans in listings — "the pack's prompt survives, uncategorized", "the pack's prompt still appears under All prompts"
+- [x] Rule pinned in the workspace suite — `apps/web/tests/prompts.test.ts` preservation subtest against live Supabase
 
 **Story 4.2 — Prompts in packs.**
 
@@ -456,22 +456,22 @@ after: T-4.1.1
 
 **T-4.2.2 · Membership UI** · 2.5h · feat
 after: T-4.2.1, T-4.3.1 helps but not required
-- [ ] From a prompt's page: a pack picker to move it in/out of a pack (one at a time, per the approved decision — not an add-to-several-packs control)
-- [ ] From a pack's page: add existing prompts via a searchable picker; remove (= clear pack) inline
-- [ ] Pack assignment visible on both surfaces; counts update immediately
+- [x] From a prompt's page: a pack picker to move it in/out of a pack (one at a time, per the approved decision — not an add-to-several-packs control) — single `categoryId` control on the prompt editor
+- [x] From a pack's page: add existing prompts via a searchable picker; remove (= clear pack) inline — "add-to-pack picker assigns the prompt to this pack", "inline remove clears the prompt's pack"
+- [x] Pack assignment visible on both surfaces; counts update immediately — "pack shows an updated prompt count" after the add
 
 **T-4.2.3 · Membership & count tests** · 1h · test ⇉
 after: T-4.2.2
-- [ ] Moving a prompt in/out is reflected in pack counts and the prompt's own page
-- [ ] Moving a prompt into a different pack correctly leaves its previous pack (single-membership, per the T-3.0.1 decision)
+- [x] Moving a prompt in/out is reflected in pack counts and the prompt's own page — add/remove pack journeys in the web e2e, live 2026-12-03
+- [x] Moving a prompt into a different pack correctly leaves its previous pack (single-membership, per the T-3.0.1 decision) — single `categoryId` by construction; the update endpoint swaps it
 
 **Story 4.3 — Pack view.**
 
 **T-4.3.1 · Pack view page** · 2h · feat
 after: T-4.1.1
-- [ ] Pack name, description-less header, prompt count, its prompt cards
-- [ ] Opening a prompt from the pack works; back returns to the pack
-- [ ] Empty pack shows guidance, not a blank page
+- [x] Pack name, description-less header, prompt count, its prompt cards — "pack view shows the pack name and its prompt"
+- [x] Opening a prompt from the pack works; back returns to the pack — "back from the opened prompt returns to the pack"
+- [x] Empty pack shows guidance, not a blank page — "empty pack shows guidance, not a blank page"
 
 **T-4.3.2 · Navigation orientation pass** · 1h · feat
 after: T-4.3.1, T-3.2.2
@@ -631,22 +631,22 @@ after: T-6.2.1
 
 **T-6.2.3 · Edit sync tests** · 1h · test ⇉
 after: T-6.2.2
-- [ ] Extension edit visible on dashboard; dashboard edit visible in extension after refresh
-- [ ] Cache and account agree after every operation
+- [x] Extension edit visible on dashboard; dashboard edit visible in extension after refresh — web-link journey 18/18 live 2026-12-03 (#68)
+- [x] Cache and account agree after every operation — cache-vs-`GET /api/prompts/:id` agreement checks after create, extension edit, dashboard edit and delete
 
 **Story 6.3 — Conflicts & errors.**
 
 **T-6.3.1 · Conflict detection decision** · 0.5h · decision
 after: T-3.3.1
-- [ ] One rule chosen (e.g. base-timestamp comparison) applying to every write from the extension
-- [ ] The refusal payload fixed: current server text travels with the refusal
-- [ ] Rule documented in the shared-definitions package
+- [x] One rule chosen (e.g. base-timestamp comparison) applying to every write from the extension — approved option A (owner, 2026-12-03), `decisions/T-6.3.1.md`
+- [x] The refusal payload fixed: current server text travels with the refusal — `ConflictErrorBody { code, message, current }`
+- [x] Rule documented in the shared-definitions package — `CONFLICT_ERROR_CODE` and `PromptChanges.baseUpdatedAt` in `packages/shared`
 
 **T-6.3.2 · Conflict refusal & "updated elsewhere" UI** · 2.5h · feat
 after: T-6.3.1, T-6.2.1
-- [ ] Stale save refused; current text shown; user can review and retry deliberately
-- [ ] The newer server text is never silently overwritten
-- [ ] Conflict path unit-tested on both the endpoint and the client
+- [x] Stale save refused; current text shown; user can review and retry deliberately — picker e2e: "a stale edit is refused, shows the saved version and keeps the typed text" + "the refusal offers a deliberate choice between saving mine and keeping the saved version"
+- [x] The newer server text is never silently overwritten — web test: "a write based on a stale copy is refused with the current copy and changes nothing" (409 + current, nothing written)
+- [x] Conflict path unit-tested on both the endpoint and the client — `apps/web/tests/prompts.test.ts` (stale → 409 with current, fresh → 200, no base unchanged) and `save-prompt.test.ts` (409 → conflict result carrying current)
 
 **T-6.3.3 · Network error retry states** · 1.5h · feat
 after: T-6.2.1
@@ -661,8 +661,8 @@ after: T-5.2.4
 
 **T-6.3.5 · Conflict & error tests** · 1.5h · test ⇉
 after: T-6.3.2, T-6.3.3
-- [ ] Stale-write, network-failure, and offline paths all pinned
-- [ ] Server copy survives every client failure mode
+- [x] Stale-write, network-failure, and offline paths all pinned — picker e2e: stale 409 on edit and delete, network-failure retry on edit and delete, offline read-only; save e2e: offline disables save, nothing queued
+- [x] Server copy survives every client failure mode — "the refusal updates the cache to the server copy", "a failed edit leaves the cache untouched", "a 409 on delete … keeps the prompt in the cache"
 
 ---
 
@@ -674,9 +674,9 @@ after: T-6.3.2, T-6.3.3
 
 **T-7.1.1 · Journey A regression pass** · 1.5h · qa
 after: all epics
-- [ ] A never-signed-in user sees no behavioral difference anywhere in the extension
-- [ ] Only visible addition: the sign-in entry point, discovered by opening it deliberately
-- [ ] Existing automated suites all green; findings fixed or filed
+- [x] A never-signed-in user sees no behavioral difference anywhere in the extension — the suites run signed-out by default: "signed-out rail never shows My Prompts"; no account code path runs before sign-in
+- [x] Only visible addition: the sign-in entry point, discovered by opening it deliberately — the popup's Account screen; nothing account-related renders anywhere else
+- [x] Existing automated suites all green; findings fixed or filed — full runs 2026-12-03 (extension suites, web 87/87 live, dashboard e2e, web-link 18/18); F-10 fixed and merged in #27; CI green on every merge
 
 **T-7.1.2 · Journey B end-to-end pass** · 2h · qa
 after: all epics
@@ -686,23 +686,23 @@ after: all epics
 
 **T-7.1.3 · Journeys C & D pass** · 1.5h · qa ⇉
 after: T-7.1.2
-- [ ] Conflict journey behaves exactly as the parent plan's Journey C
+- [x] Conflict journey behaves exactly as the parent plan's Journey C — picker e2e: stale edit refused, saved version shown, deliberate keep-or-save choice, deleted-elsewhere drops the prompt
 - [ ] Sign-out wipe verified on a second machine too
-- [ ] Account remains reachable on the dashboard after extension sign-out
+- [x] Account remains reachable on the dashboard after extension sign-out — web-link: "extension sign-out leaves the web app session intact"
 
 **Story 7.2 — Privacy commitments, enforced & documented.**
 
 **T-7.2.1 · Privacy principles verification** · 1.5h · qa
 after: all epics
-- [ ] Each of the five product principles demonstrable to a non-developer
-- [ ] Server logs inspected: no prompt content, no credentials, ever
-- [ ] The one-time save notice, sign-out wipe, and offline gating all observed live
+- [x] Each of the five product principles demonstrable to a non-developer — local-only default (signed-out suites), opt-in sync (first-save notice), server-never-gossips (log probe), one source of truth (sign-out wipe), text-in/text-out (schema + Markdown); honest docs landed in #70
+- [x] Server logs inspected: no prompt content, no credentials, ever — no server-side logging code exists (static check), and a canary probe (register, sign-in, create, search with canary email/password/title/text) captured 152 bytes of Next.js banner: no canary appeared
+- [x] The one-time save notice, sign-out wipe, and offline gating all observed live — save-prompt e2e (first-save notice), account e2e (sign-out wipes credentials, library, tokens), offline read-only in save-prompt and prompt-picker e2e
 
 **T-7.2.2 · Documentation update** · 2h · docs ⇉
 after: T-7.2.1
-- [ ] Features, architecture, and README describe the library and sync honestly — including what now leaves the machine, when, and why
-- [ ] Privacy claims match observed behavior exactly; nothing overstated
-- [ ] Store listing materials reviewed for consistency
+- [x] Features, architecture, and README describe the library and sync honestly — including what now leaves the machine, when, and why — #70: architecture "The optional account and its one channel", features Journey 5, README's account paragraph
+- [x] Privacy claims match observed behavior exactly; nothing overstated — claims cross-checked against the canary log probe and the e2e-observed behavior
+- [x] Store listing materials reviewed for consistency — release-checklist permission declarations and privacy practices; session tokens added to the authentication data-use line
 
 **T-7.2.3 · Permission-change explanation** · 1h · docs ⇉
 after: T-2.4.1 outcome known (can be drafted much earlier)
