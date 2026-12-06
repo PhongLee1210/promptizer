@@ -1,9 +1,11 @@
 import type { NanoAvailability } from "../src/content/nano";
 
 export type FrameCorners = "square" | "mac";
+export type AccountPreview = "signed-out" | "signed-in";
 
 export interface MockupSettings {
   availability: NanoAvailability;
+  account: AccountPreview;
   activeTabUrl: string;
   downloadDurationMs: number;
   frameCorners: FrameCorners;
@@ -17,6 +19,7 @@ const POPUP_CACHE_KEY = "promptizer.popupState";
 
 const DEFAULT_SETTINGS: MockupSettings = {
   availability: "available",
+  account: "signed-out",
   activeTabUrl: "https://chatgpt.com/",
   downloadDurationMs: 4000,
   frameCorners: "mac",

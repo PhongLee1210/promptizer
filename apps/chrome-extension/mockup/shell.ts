@@ -2,6 +2,7 @@ import {
   readMockupSettings,
   resetExtensionStorage,
   writeMockupSettings,
+  type AccountPreview,
   type FrameCorners,
   type MockupSettings,
 } from "./settings";
@@ -33,6 +34,7 @@ function field<T extends HTMLInputElement | HTMLSelectElement>(name: keyof Mocku
 
 function fillForm(): void {
   field<HTMLSelectElement>("availability").value = settings.availability;
+  field<HTMLSelectElement>("account").value = settings.account;
   field<HTMLInputElement>("activeTabUrl").value = settings.activeTabUrl;
   field<HTMLSelectElement>("frameCorners").value = settings.frameCorners;
   field<HTMLSelectElement>("zoom").value = String(settings.zoom);
@@ -43,6 +45,7 @@ function readForm(): MockupSettings {
   return {
     ...settings,
     availability: field<HTMLSelectElement>("availability").value as NanoAvailability,
+    account: field<HTMLSelectElement>("account").value as AccountPreview,
     activeTabUrl: field<HTMLInputElement>("activeTabUrl").value,
     frameCorners: field<HTMLSelectElement>("frameCorners").value as FrameCorners,
     zoom: Number(field<HTMLSelectElement>("zoom").value),
@@ -92,7 +95,7 @@ form.addEventListener("change", (event) => {
   writeMockupSettings(settings);
   applyShellSettings();
   const changedName = (event.target as HTMLInputElement).name;
-  const popupFacing: (keyof MockupSettings)[] = ["availability", "activeTabUrl"];
+  const popupFacing: (keyof MockupSettings)[] = ["availability", "account", "activeTabUrl"];
   if (popupFacing.some((name) => name === changedName && previous[name] !== settings[name])) {
     reloadPopup();
   }

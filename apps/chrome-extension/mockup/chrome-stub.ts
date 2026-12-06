@@ -9,6 +9,11 @@ type DownloadMonitorSetup = (monitor: EventTarget) => void;
 const DOWNLOAD_PROGRESS_STEPS = 20;
 const MOCK_PROMPT_DELAY_MS = 600;
 
+const ACCOUNT_SESSION_STORAGE_KEY = "promptizer.accountSession";
+const SIGNED_IN_STORAGE_KEY = "promptizer.signedIn";
+const MOCK_SESSION_LIFETIME_SECONDS = 365 * 24 * 60 * 60;
+const MOCK_USER = { id: "mock-user", email: "ada@example.com", name: "Ada Lovelace" };
+
 const settings = readMockupSettings();
 const storageKey = EXTENSION_STORAGE_KEY;
 const storageListeners = new Set<StorageChangeListener>();
@@ -88,6 +93,25 @@ const chromeStub = {
 };
 
 let modelAvailability: NanoAvailability = settings.availability;
+
+function applyAccountPreview(): void {
+  const store = readStore();
+  if (settings.account === "signed-in") {
+    store[ACCOUNT_SESSION_STORAGE_KEY] = {
+      accessToken: "mock-access-token",
+      refreshToken: "mock-refresh-token",
+      expiresAt: Math.floor(Date.now() / 1000) + MOCK_SESSION_LIFETIME_SECONDS,
+      user: MOCK_USER,
+    };
+    store[SIGNED_IN_STORAGE_KEY] = true;
+  } else {
+    delete store[ACCOUNT_SESSION_STORAGE_KEY];
+    delete store[SIGNED_IN_STORAGE_KEY];
+  }
+  localStorage.setItem(storageKey, JSON.stringify(store));
+}
+
+applyAccountPreview();
 
 async function simulateDownload(setupMonitor: DownloadMonitorSetup | undefined): Promise<void> {
   modelAvailability = "downloading";
