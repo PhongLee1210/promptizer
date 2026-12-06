@@ -30,6 +30,12 @@ await runCase("global-toggle", async (page, check, browser) => {
   check("chip appears on composer focus before any toggle", chipAppears);
 
   const popupPage = await browser.newPage();
+  await popupPage.evaluateOnNewDocument(() => {
+    globalThis.LanguageModel = {
+      availability: async () => "available",
+      create: async () => ({ prompt: async (input) => input, clone: async () => ({}), destroy() {} }),
+    };
+  });
   await popupPage.goto(`chrome-extension://${extensionId()}/popup.html`, { waitUntil: "networkidle0" });
 
   const turnOffBtn = await popupPage.waitForSelector("aria/Turn suggestions off", { timeout: 5000 });

@@ -18,24 +18,24 @@ Promptizer is a local-first AI prompt refinement assistant. Its interface should
 
 ### Color tokens
 
-| Token | Light | Dark | Purpose |
-|---|---|---|---|
-| `brand` | `#3B7DFA` | `#3B7DFA` | Logo and brand recognition |
-| `primary` | `#2563EB` | `#3B7DFA` | Primary action |
-| `primary-hover` | `#1D4ED8` | `#60A5FA` | Hover |
-| `on-primary` | `#FFFFFF` | `#0F1117` | Primary action text |
-| `background` | `#F5F7FA` | `#0F1117` | Page canvas |
-| `surface` | `#FFFFFF` | `#181C25` | Panel |
-| `surface-muted` | `#F1F5F9` | `#202633` | Secondary surface |
-| `text` | `#111827` | `#F1F5F9` | Main text |
-| `text-muted` | `#64748B` | `#94A3B8` | Supporting text |
-| `border` | `#E2E8F0` | `#2D3442` | Decorative separators |
+| Token            | Light     | Dark      | Purpose                     |
+| ---------------- | --------- | --------- | --------------------------- |
+| `brand`          | `#3B7DFA` | `#3B7DFA` | Logo and brand recognition  |
+| `primary`        | `#2563EB` | `#3B7DFA` | Primary action              |
+| `primary-hover`  | `#1D4ED8` | `#60A5FA` | Hover                       |
+| `on-primary`     | `#FFFFFF` | `#0F1117` | Primary action text         |
+| `background`     | `#F5F7FA` | `#0F1117` | Page canvas                 |
+| `surface`        | `#FFFFFF` | `#181C25` | Panel                       |
+| `surface-muted`  | `#F1F5F9` | `#202633` | Secondary surface           |
+| `text`           | `#111827` | `#F1F5F9` | Main text                   |
+| `text-muted`     | `#64748B` | `#94A3B8` | Supporting text             |
+| `border`         | `#E2E8F0` | `#2D3442` | Decorative separators       |
 | `control-border` | `#64748B` | `#64748B` | Required control boundaries |
-| `selected` | `#EFF6FF` | `#1E3153` | Selected background |
-| `focus` | `#2563EB` | `#93C5FD` | Focus outline |
-| `success` | `#15803D` | `#4ADE80` | Success |
-| `warning` | `#B45309` | `#FBBF24` | Warning |
-| `error` | `#DC2626` | `#F87171` | Error |
+| `selected`       | `#EFF6FF` | `#1E3153` | Selected background         |
+| `focus`          | `#2563EB` | `#93C5FD` | Focus outline               |
+| `success`        | `#15803D` | `#4ADE80` | Success                     |
+| `warning`        | `#B45309` | `#FBBF24` | Warning                     |
+| `error`          | `#DC2626` | `#F87171` | Error                       |
 
 Use approximately 80% neutral surfaces, 15% contrast and 5% accent as a heuristic, not a quota. Do not use the signature blue as white-text button fill without verifying contrast. Decorative borders need not serve as the sole visible control boundary. Validate every actual foreground/background pairing, including selected, disabled, hover and error states.
 
@@ -43,14 +43,14 @@ Use approximately 80% neutral surfaces, 15% contrast and 5% accent as a heuristi
 
 Use the system font stack for injected UI; optionally bundle Geist or Inter for popup and dashboard. Do not fetch remote fonts from the injected widget.
 
-| Role | Size / line height | Weight |
-|---|---|---|
-| Display (dashboard only) | 32 / 40px | 600 |
-| Page heading | 24 / 32px | 600 |
-| Section heading | 20 / 28px | 600 |
-| Component heading | 16 / 24px | 500–600 |
-| Body / control | 14 / 20px | 400–500 |
-| Caption | 12 / 16px | 400 |
+| Role                     | Size / line height | Weight  |
+| ------------------------ | ------------------ | ------- |
+| Display (dashboard only) | 32 / 40px          | 600     |
+| Page heading             | 24 / 32px          | 600     |
+| Section heading          | 20 / 28px          | 600     |
+| Component heading        | 16 / 24px          | 500–600 |
+| Body / control           | 14 / 20px          | 400–500 |
+| Caption                  | 12 / 16px          | 400     |
 
 Use sentence case, left alignment, tabular numerals for metrics and readable line lengths. Do not truncate essential instructions or refined prompts; wrap long content.
 
@@ -68,7 +68,8 @@ Use shared semantic tokens across the extension chip, popover, popup and dashboa
 
 ```css
 /* Scope this selector to the actual Promptizer application root or shadow host. */
-.promptizer-root, :host {
+.promptizer-root,
+:host {
   --brand: #3b7dfa;
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
@@ -96,7 +97,8 @@ Use shared semantic tokens across the extension chip, popover, popup and dashboa
   --motion-fast: 120ms;
   --motion-normal: 180ms;
 }
-.promptizer-root[data-theme='dark'], :host([data-theme='dark']) {
+.promptizer-root[data-theme="dark"],
+:host([data-theme="dark"]) {
   --primary: #3b7dfa;
   --primary-hover: #60a5fa;
   --on-primary: #0f1117;
@@ -119,17 +121,17 @@ Resolve System to a concrete light/dark attribute in the existing theme controll
 
 ## 4. Component standards
 
-| Component | Specification |
-|---|---|
-| Primary button | Solid primary fill; one dominant action per task region; explicit verb |
-| Secondary button | Neutral or outline; lower emphasis than primary |
-| Icon button | Accessible name, tooltip where helpful, visible focus; minimum 24px target |
-| Text field | Visible label, 36–40px minimum height, 8–12px horizontal padding, clear focus and error states |
-| Textarea | Wrap content, preserve line breaks, allow readable editing, avoid fixed-height clipping |
-| Switch | Use only for immediate binary settings; label and current state |
-| Select/radio | Use for mutually exclusive options; show selection with shape/icon and color |
-| Status | Text or icon plus semantic color; never color alone |
-| Popover | Anchored, collision-aware, keyboard dismissible, bounded to viewport |
+| Component        | Specification                                                                                  |
+| ---------------- | ---------------------------------------------------------------------------------------------- |
+| Primary button   | Solid primary fill; one dominant action per task region; explicit verb                         |
+| Secondary button | Neutral or outline; lower emphasis than primary                                                |
+| Icon button      | Accessible name, tooltip where helpful, visible focus; minimum 24px target                     |
+| Text field       | Visible label, 36–40px minimum height, 8–12px horizontal padding, clear focus and error states |
+| Textarea         | Wrap content, preserve line breaks, allow readable editing, avoid fixed-height clipping        |
+| Switch           | Use only for immediate binary settings; label and current state                                |
+| Select/radio     | Use for mutually exclusive options; show selection with shape/icon and color                   |
+| Status           | Text or icon plus semantic color; never color alone                                            |
+| Popover          | Anchored, collision-aware, keyboard dismissible, bounded to viewport                           |
 
 All interactive components require default, hover, focus-visible, active and disabled states where applicable. Loading controls retain their dimensions. Error messages explain the problem and provide a recovery action when available. Placeholder text is not a label. Use native semantic elements whenever possible.
 
@@ -167,16 +169,16 @@ Use flat, structured layouts with a desktop sidebar (approximately 200–240px),
 
 ## 6. Interaction state contract
 
-| State | UI behavior |
-|---|---|
-| Idle / empty | Minimal chip; do not offer invalid actions |
-| Ready | Available refine action with clear affordance |
-| Processing | Stable layout, progress indicator, Cancel if supported |
-| Result | Readable preview; Apply and Copy; no automatic replacement |
-| No change | Explain that no refinement is needed |
-| Applied | Confirmation and Undo when available |
-| Error | Concise explanation and Retry when appropriate |
-| Disabled / unavailable | Explain availability without misleading active controls |
+| State                  | UI behavior                                                |
+| ---------------------- | ---------------------------------------------------------- |
+| Idle / empty           | Minimal chip; do not offer invalid actions                 |
+| Ready                  | Available refine action with clear affordance              |
+| Processing             | Stable layout, progress indicator, Cancel if supported     |
+| Result                 | Readable preview; Apply and Copy; no automatic replacement |
+| No change              | Explain that no refinement is needed                       |
+| Applied                | Confirmation and Undo when available                       |
+| Error                  | Concise explanation and Retry when appropriate             |
+| Disabled / unavailable | Explain availability without misleading active controls    |
 
 Keep state transitions centralized rather than independently deriving conflicting states in the chip and panel. Cancel or ignore stale results after the draft changes or the editor disappears. Applying text requires explicit user action; preserve the original text for Undo where supported. No automatic submission. Keep focus management appropriate to modal versus nonmodal behavior; do not trap focus in a nonmodal popover.
 
@@ -197,13 +199,13 @@ Motion: 120ms for small feedback, 180ms for panel transitions. Prefer opacity an
 
 ## 9. Do / Don't
 
-| Do | Don't |
-|---|---|
-| Use signature blue selectively | Cover every surface in brand color |
-| Use clear hierarchy and alignment | Introduce decorative gradients, glow or glass effects |
-| Keep extension controls compact | Import oversized marketing layouts into the popup |
-| Use restrained corners and separators | Nest cards or make every control a pill |
-| Preview refinements and preserve user intent | Automatically replace or submit a user's prompt |
+| Do                                           | Don't                                                 |
+| -------------------------------------------- | ----------------------------------------------------- |
+| Use signature blue selectively               | Cover every surface in brand color                    |
+| Use clear hierarchy and alignment            | Introduce decorative gradients, glow or glass effects |
+| Keep extension controls compact              | Import oversized marketing layouts into the popup     |
+| Use restrained corners and separators        | Nest cards or make every control a pill               |
+| Preview refinements and preserve user intent | Automatically replace or submit a user's prompt       |
 
 ## 10. Acceptance criteria and rollout
 
