@@ -1,5 +1,6 @@
 import { icon, type IconName } from "../utils/icons";
 import type { ActionId } from "./action-types";
+import type { ChipFeature, ChipFeatures } from "../popup/state-types";
 import { currentResult, LIBRARY_ORIGIN, type ChipState } from "./chip-state";
 import {
   LOADING_STYLE,
@@ -54,7 +55,19 @@ function prefillTitle(draft: string): string {
 }
 const PREPARING_MODEL_NAME = "Gemini Nano";
 
-const TWEAK_LEAVES: ActionId[] = ["shorten", "grammar", "pro", "friendly", "direct", "vi", "en"];
+const TWEAK_LEAF_FEATURES: ReadonlyArray<readonly [ActionId, ChipFeature]> = [
+  ["shorten", "shorten"],
+  ["grammar", "grammar"],
+  ["pro", "tone"],
+  ["friendly", "tone"],
+  ["direct", "tone"],
+  ["vi", "translate"],
+  ["en", "translate"],
+];
+
+function shownTweakLeaves(features: ChipFeatures): ActionId[] {
+  return TWEAK_LEAF_FEATURES.filter(([, feature]) => features[feature]).map(([leaf]) => leaf);
+}
 
 export const WINDOW_STYLE = `
   .pz-win {
@@ -344,7 +357,7 @@ export class ResultWindow {
     return this.element;
   }
 
-  render(state: ChipState): void {
+  render(state: ChipState, features: ChipFeatures): void {
     if (
       state.view.kind === "preparing" &&
       this.preparingBar !== null &&
@@ -393,7 +406,7 @@ export class ResultWindow {
         this.renderSaving(state.view.draft);
         break;
       default:
-        this.renderResult(state);
+        this.renderResult(state, features);
     }
     if (settlesIn) {
       this.settleInContent();
@@ -592,7 +605,7 @@ export class ResultWindow {
     this.element.querySelector<HTMLInputElement>('input[aria-label="Prompt title"]')?.focus();
   }
 
-  private renderResult(state: ChipState): void {
+  private renderResult(state: ChipState, features: ChipFeatures): void {
     const entry = currentResult(state);
     if (entry === null) {
       return;
@@ -655,7 +668,7 @@ export class ResultWindow {
     if (state.view.kind === "tweak") {
       const back = button("back", null, "Back", this.callbacks.onTweakToggle);
       this.bottomBar.append(back);
-      for (const leaf of TWEAK_LEAVES) {
+      for (const leaf of shownTweakLeaves(features)) {
         this.bottomBar.append(
           button(leaf === "vi" || leaf === "en" ? null : iconFor(leaf), leafText(leaf), ACTION_COPY[leaf].label, () =>
             this.callbacks.onRunTweak(leaf),
@@ -665,10 +678,10 @@ export class ResultWindow {
       return;
     }
 
-    this.bottomBar.append(
-      button("edit", null, "Edit", this.callbacks.onEditStart),
-      button("tweak", null, "Tweak", this.callbacks.onTweakToggle),
-    );
+    this.bottomBar.append(button("edit", null, "Edit", this.callbacks.onEditStart));
+    if (shownTweakLeaves(features).length > 0) {
+      this.bottomBar.append(button("tweak", null, "Tweak", this.callbacks.onTweakToggle));
+    }
     if (entry.action !== LIBRARY_ORIGIN) {
       this.bottomBar.append(button("retry", null, "Regenerate", this.callbacks.onRegenerate));
     }

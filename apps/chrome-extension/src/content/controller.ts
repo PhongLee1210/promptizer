@@ -185,7 +185,7 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
       signedIn,
       online: navigator.onLine,
     });
-    resultWindow.render(state);
+    resultWindow.render(state, chipFeatures);
     picker.render(state.view.kind === "picker");
     updatePosition();
   }
