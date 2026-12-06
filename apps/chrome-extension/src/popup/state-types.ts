@@ -25,6 +25,20 @@ export function defaultNanoState(): NanoState {
   return { status: "unknown", percent: 0 };
 }
 
+export type NanoStatusTone = "ready" | "busy" | "warning";
+
+export function nanoStatusTone(nano: NanoState): NanoStatusTone {
+  switch (nano.status) {
+    case "ready":
+      return "ready";
+    case "needs-download":
+    case "unsupported":
+      return "warning";
+    default:
+      return "busy";
+  }
+}
+
 export function nanoStatusLabel(nano: NanoState): string {
   switch (nano.status) {
     case "ready":
@@ -32,9 +46,9 @@ export function nanoStatusLabel(nano: NanoState): string {
     case "downloading":
       return `Downloading ${nano.percent}%`;
     case "needs-download":
-      return "Download needed";
+      return "Needs download";
     case "unsupported":
-      return "Not available here";
+      return "Not available";
     default:
       return "Checking";
   }

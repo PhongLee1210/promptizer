@@ -1,8 +1,8 @@
 import { accountSession } from "../../account/account-session.ts";
 import { library } from "../../library/library.ts";
 import type { LibraryStatus } from "../../library/library-manager.ts";
-import { banner, button, footerNote, sectionHeading, setButtonBusy } from "../components";
-import { el } from "../dom";
+import { banner, setButtonBusy, surfaceButton } from "../components";
+import { el, iconEl } from "../dom";
 
 function countOf(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`;
@@ -28,12 +28,13 @@ function formatLastSynced(fetchedAt: number | undefined): string {
 }
 
 export function renderSyncStatus(): HTMLElement {
-  const host = el("div", { class: "pz-sync-status" });
+  const host = el("div", { class: "pz-sync-status pz-raised-card" });
 
   function render(status: LibraryStatus): void {
-    const refreshButton = button({
+    const refreshButton = surfaceButton({
       label: "Refresh",
-      variant: "outline",
+      iconName: "retry",
+      compact: true,
       onClick: async () => {
         setButtonBusy(refreshButton, true);
         await refresh();
@@ -41,18 +42,23 @@ export function renderSyncStatus(): HTMLElement {
       },
     });
     const children: (Node | string)[] = [
-      sectionHeading(
-        "Library",
-        `${countOf(status.prompts.length, "prompt", "prompts")}, ${countOf(status.packs.length, "pack", "packs")}`,
-      ),
-      footerNote(formatLastSynced(status.fetchedAt)),
+      el("div", { class: "pz-sync-status__row" }, [
+        el("span", { class: "pz-card-row__icon", "aria-hidden": "true" }, [iconEl("cloud", 16)]),
+        el("span", { class: "pz-card-row__text" }, [
+          el("span", { class: "pz-card-row__label" }, ["Library"]),
+          el("span", { class: "pz-card-row__sublabel" }, [
+            `${countOf(status.prompts.length, "prompt", "prompts")}, ${countOf(status.packs.length, "pack", "packs")}`,
+            ` · ${formatLastSynced(status.fetchedAt)}`,
+          ]),
+        ]),
+        refreshButton,
+      ]),
     ];
     if (status.lastError) {
       children.push(banner({ kind: "warning", text: status.lastError }));
     } else if (status.isStale) {
       children.push(banner({ kind: "info", text: "Your library may be out of date." }));
     }
-    children.push(refreshButton);
     host.replaceChildren(...children);
   }
 

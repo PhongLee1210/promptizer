@@ -35,11 +35,11 @@ const SWITCHABLE_FEATURES: SwitchableFeature[] = [
 const mountedScreens = new WeakMap<Dispatch, MountedFeaturesScreen>();
 
 function featureRow(feature: FeatureDescription, control: HTMLElement): HTMLElement {
-  return el("div", { class: "pz-feature-row" }, [
-    el("span", { class: "pz-feature-row__icon", "aria-hidden": "true" }, [iconEl(feature.iconName, 16)]),
-    el("span", { class: "pz-feature-row__text" }, [
-      el("span", { class: "pz-feature-row__label" }, [feature.label]),
-      el("span", { class: "pz-feature-row__sublabel" }, [feature.sublabel]),
+  return el("div", { class: "pz-card-row" }, [
+    el("span", { class: "pz-card-row__icon", "aria-hidden": "true" }, [iconEl(feature.iconName, 16)]),
+    el("span", { class: "pz-card-row__text" }, [
+      el("span", { class: "pz-card-row__label" }, [feature.label]),
+      el("span", { class: "pz-card-row__sublabel" }, [feature.sublabel]),
     ]),
     control,
   ]);
@@ -59,15 +59,15 @@ function featureSwitch(dispatch: Dispatch, feature: SwitchableFeature): HTMLButt
 
 function mountFeaturesScreen(dispatch: Dispatch): MountedFeaturesScreen {
   const switches = SWITCHABLE_FEATURES.map((feature) => ({ feature, control: featureSwitch(dispatch, feature) }));
-  const alwaysOn = el("span", { class: "pz-feature-row__always-on" }, ["Always on"]);
+  const alwaysOn = el("span", { class: "pz-card-row__always-on" }, ["Always on"]);
 
   const root = screenShell(
     headerSub({ title: "Features" }),
     [
-      el("div", { class: "pz-feature-card" }, [featureRow(REFINE_FEATURE, alwaysOn)]),
+      el("div", { class: "pz-raised-card" }, [featureRow(REFINE_FEATURE, alwaysOn)]),
       el(
         "div",
-        { class: "pz-feature-card" },
+        { class: "pz-raised-card" },
         switches.map(({ feature, control }) => featureRow(feature, control)),
       ),
       footerNote("Hidden features leave the chip menu on every site."),

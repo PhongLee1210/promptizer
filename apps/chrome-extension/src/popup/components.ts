@@ -1,6 +1,7 @@
 import { browser } from "wxt/browser";
 import { el, iconEl } from "./dom";
 import type { IconName } from "../utils/icons";
+import type { NanoStatusTone } from "./state-types";
 
 export function brandLogo(): HTMLImageElement {
   return el("img", { class: "pz-brand-logo", alt: "", src: browser.runtime.getURL("/icon/32.png") });
@@ -14,21 +15,34 @@ function isBusy(node: HTMLElement): boolean {
   return node.getAttribute("aria-busy") === "true";
 }
 
-export type StatusDotKind = "ready" | "standing-by" | "warning" | "error";
+const STATUS_GLYPHS: Record<NanoStatusTone, IconName | undefined> = {
+  ready: "check",
+  busy: undefined,
+  warning: "warning",
+};
 
-export function statusDot(kind: StatusDotKind): HTMLSpanElement {
-  return el("span", { class: `pz-status-dot pz-status-dot--${kind}` });
-}
+const STATUS_GLYPH_SIZE = 12;
 
-export function statusPill(label: string, kind: StatusDotKind, pillIcon?: IconName): HTMLSpanElement {
-  const children: Node[] = [];
-  if (pillIcon !== undefined) {
-    children.push(iconEl(pillIcon, 14));
-  } else {
-    children.push(statusDot(kind));
+export function statusLine(): { node: HTMLSpanElement; update(tone: NanoStatusTone, text: string): void } {
+  const glyph = el("span", { class: "pz-status-line__glyph", "aria-hidden": "true" });
+  const value = el("span", { class: "pz-status-line__value pz-num" });
+  const node = el("span", { class: "pz-status-line", role: "status" }, [glyph, value]);
+  let shownTone: NanoStatusTone | undefined;
+
+  function update(tone: NanoStatusTone, text: string): void {
+    node.dataset.tone = tone;
+    value.textContent = text;
+    if (tone === shownTone) {
+      return;
+    }
+    const glyphIcon = STATUS_GLYPHS[tone];
+    glyph.replaceChildren(
+      glyphIcon === undefined ? el("span", { class: "pz-status-line__dot" }) : iconEl(glyphIcon, STATUS_GLYPH_SIZE),
+    );
+    shownTone = tone;
   }
-  children.push(el("span", {}, [label]));
-  return el("span", { class: `pz-pill pz-pill--${kind}`, role: "status" }, children);
+
+  return { node, update };
 }
 
 export function iconButton(options: {
@@ -125,16 +139,58 @@ export function button(options: {
     },
     children,
   );
-  const onClick = options.onClick;
-  if (onClick !== undefined) {
-    node.addEventListener("click", () => {
-      if (isDisabled(node) || isBusy(node)) {
-        return;
-      }
-      onClick();
-    });
-  }
+  activateUnlessBlocked(node, options.onClick);
   return node;
+}
+
+export type SurfaceButtonTone = "brand" | "neutral" | "danger";
+
+const SURFACE_TILE_ICON_SIZE = 14;
+const COMPACT_SURFACE_TILE_ICON_SIZE = 12;
+
+export function surfaceButton(options: {
+  label: string;
+  iconName: IconName;
+  tone?: SurfaceButtonTone;
+  compact?: boolean;
+  type?: "button" | "submit";
+  onClick?: () => void;
+}): HTMLButtonElement {
+  const tileIconSize = options.compact === true ? COMPACT_SURFACE_TILE_ICON_SIZE : SURFACE_TILE_ICON_SIZE;
+  const node = el(
+    "button",
+    {
+      class: [
+        "pz-button",
+        "pz-surface-button",
+        "pz-control",
+        options.compact === true ? "pz-surface-button--compact" : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+      type: options.type ?? "button",
+      "data-tone": options.tone ?? "neutral",
+    },
+    [
+      el("span", { class: "pz-button__label" }, [options.label]),
+      el("span", { class: "pz-surface-button__tile", "aria-hidden": "true" }, [iconEl(options.iconName, tileIconSize)]),
+      el("span", { class: "pz-button__spinner", "aria-hidden": "true" }),
+    ],
+  );
+  activateUnlessBlocked(node, options.onClick);
+  return node;
+}
+
+function activateUnlessBlocked(node: HTMLButtonElement, onClick: (() => void) | undefined): void {
+  if (onClick === undefined) {
+    return;
+  }
+  node.addEventListener("click", () => {
+    if (isDisabled(node) || isBusy(node)) {
+      return;
+    }
+    onClick();
+  });
 }
 
 export function setButtonBusy(node: HTMLButtonElement, busy: boolean): void {

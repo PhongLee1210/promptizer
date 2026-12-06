@@ -3,61 +3,80 @@ import { el, iconEl } from "./dom";
 import { brandLogo, navItem } from "./components";
 import { nanoStatusLabel } from "./state-types";
 import type { Dispatch, PopupScreen } from "./types";
-import type { IconName } from "../utils/icons";
 
 const HELP_URL = "https://github.com/PhongLee1210/promptizer#use-the-extension";
 const PRIVACY_URL = "https://github.com/PhongLee1210/promptizer#privacy";
+const NAV_ICON_SIZE = 20;
 
-interface ScreenDestination {
+interface ScreenItem {
   screen: PopupScreen;
-  iconName: IconName;
-  label: string;
+  node: HTMLButtonElement;
 }
 
-const SETTINGS_DESTINATIONS: ScreenDestination[] = [
-  { screen: "suggestions", iconName: "sliders", label: "Features" },
-  { screen: "account", iconName: "friendly", label: "Account" },
-];
+interface MountedNavRail {
+  root: HTMLElement;
+  update(): void;
+}
+
+const mountedRails = new WeakMap<Dispatch, MountedNavRail>();
 
 function openInTab(url: string): void {
   void browser.tabs.create({ url });
 }
 
-function screenItem(dispatch: Dispatch, destination: ScreenDestination, label = destination.label): HTMLButtonElement {
-  const item = navItem({
-    iconNode: iconEl(destination.iconName, 24),
-    label,
-    current: dispatch.getScreen() === destination.screen,
-    onClick: () => dispatch.goTo(destination.screen),
-  });
-  item.dataset.navTarget = destination.screen;
-  return item;
+function screenItem(dispatch: Dispatch, screen: PopupScreen, iconNode: Element, label: string): ScreenItem {
+  const node = navItem({ iconNode, label, onClick: () => dispatch.goTo(screen) });
+  node.dataset.navTarget = screen;
+  return { screen, node };
+}
+
+function linkItem(iconNode: Element, label: string, url: string): HTMLButtonElement {
+  return navItem({ iconNode, label, onClick: () => openInTab(url) });
+}
+
+function setItemLabel(node: HTMLElement, label: string): void {
+  node.setAttribute("aria-label", label);
+  node.title = label;
+}
+
+function mountNavRail(dispatch: Dispatch): MountedNavRail {
+  const home = screenItem(dispatch, "main", brandLogo(), "Promptizer home");
+  const features = screenItem(dispatch, "suggestions", iconEl("sliders", NAV_ICON_SIZE), "Features");
+  const setup = screenItem(dispatch, "nano-setup", iconEl("sparkle", NAV_ICON_SIZE), "Setup guide");
+  const account = screenItem(dispatch, "account", iconEl("account", NAV_ICON_SIZE), "Account");
+  const screenItems = [home, features, setup, account];
+
+  const root = el("nav", { class: "pz-nav-rail", "aria-label": "Promptizer sections" }, [
+    el("div", { class: "pz-nav-rail__list" }, [home.node, features.node]),
+    el("div", { class: "pz-nav-rail__list" }, [
+      setup.node,
+      linkItem(iconEl("help", NAV_ICON_SIZE), "Help", HELP_URL),
+      linkItem(iconEl("shield", NAV_ICON_SIZE), "Privacy", PRIVACY_URL),
+      account.node,
+    ]),
+  ]);
+
+  function update(): void {
+    const currentScreen = dispatch.getScreen();
+    for (const { screen, node } of screenItems) {
+      if (screen === currentScreen) {
+        node.setAttribute("aria-current", "page");
+      } else {
+        node.removeAttribute("aria-current");
+      }
+    }
+    setItemLabel(setup.node, `Setup guide, ${nanoStatusLabel(dispatch.getState().nano)}`);
+  }
+
+  return { root, update };
 }
 
 export function renderNavRail(dispatch: Dispatch): HTMLElement {
-  const homeItem = navItem({
-    iconNode: brandLogo(),
-    label: "Promptizer home",
-    current: dispatch.getScreen() === "main",
-    onClick: () => dispatch.goTo("main"),
-  });
-  homeItem.dataset.navTarget = "main";
-
-  const setupItem = screenItem(
-    dispatch,
-    { screen: "nano-setup", iconName: "sparkle", label: "Setup guide" },
-    `Setup guide, ${nanoStatusLabel(dispatch.getState().nano)}`,
-  );
-
-  return el("nav", { class: "pz-nav-rail", "aria-label": "Promptizer sections" }, [
-    el("div", { class: "pz-nav-rail__list" }, [
-      homeItem,
-      ...SETTINGS_DESTINATIONS.map((destination) => screenItem(dispatch, destination)),
-    ]),
-    el("div", { class: "pz-nav-rail__list" }, [
-      setupItem,
-      navItem({ iconNode: iconEl("help", 24), label: "Help", onClick: () => openInTab(HELP_URL) }),
-      navItem({ iconNode: iconEl("shield", 24), label: "Privacy", onClick: () => openInTab(PRIVACY_URL) }),
-    ]),
-  ]);
+  let mounted = mountedRails.get(dispatch);
+  if (mounted === undefined) {
+    mounted = mountNavRail(dispatch);
+    mountedRails.set(dispatch, mounted);
+  }
+  mounted.update();
+  return mounted.root;
 }

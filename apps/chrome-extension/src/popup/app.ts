@@ -31,13 +31,6 @@ function nanoStatusFor(availability: NanoAvailability): NanoSetupStatus {
   }
 }
 
-function focusedNavTarget(): string | undefined {
-  const active = document.activeElement;
-  return active instanceof HTMLElement
-    ? active.closest<HTMLElement>("[data-nav-target]")?.dataset.navTarget
-    : undefined;
-}
-
 export async function mountPopup(root: HTMLElement): Promise<void> {
   let state = readCachedState() ?? defaultPopupState();
   let screen: PopupScreen = "main";
@@ -114,14 +107,13 @@ export async function mountPopup(root: HTMLElement): Promise<void> {
   };
 
   function render(): void {
-    const navTargetToRefocus = focusedNavTarget();
-    railHost.replaceChildren(renderNavRail(dispatch));
+    const nextRail = renderNavRail(dispatch);
+    if (railHost.firstElementChild !== nextRail) {
+      railHost.replaceChildren(nextRail);
+    }
     const nextScreen = SCREENS[screen](dispatch);
     if (screenHost.firstElementChild !== nextScreen) {
       screenHost.replaceChildren(nextScreen);
-    }
-    if (navTargetToRefocus !== undefined) {
-      railHost.querySelector<HTMLElement>(`[data-nav-target="${navTargetToRefocus}"]`)?.focus();
     }
   }
 

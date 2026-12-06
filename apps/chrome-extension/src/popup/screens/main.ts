@@ -1,18 +1,16 @@
 import { el, iconEl } from "../dom";
-import { footerNote } from "../components";
+import { footerNote, statusLine } from "../components";
 import { deriveMainView, type MainView } from "../main-view";
-import type { IconName } from "../../utils/icons";
 import type { Dispatch } from "../types";
-import type { NanoState } from "../state-types";
+import { nanoStatusLabel, nanoStatusTone, type NanoState, type NanoStatusTone } from "../state-types";
 
 type PowerStep = "off" | "on";
-type ModelTone = "ready" | "busy" | "warning";
 
 interface MainScreenModel {
   step: PowerStep;
   percent: number;
   powerLabel: string;
-  modelTone: ModelTone;
+  modelTone: NanoStatusTone;
   modelStatus: string;
   modelBlocksPower: boolean;
   modelNeedsSetup: boolean;
@@ -27,25 +25,14 @@ const RING_RADIUS = 46;
 const RING_CENTER = 50;
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const SHAKE_CLASS = "pz-model-bar--shake";
-const MODEL_STATUS_GLYPHS: Record<ModelTone, IconName | undefined> = {
-  ready: "check",
-  busy: undefined,
-  warning: "warning",
-};
 
 const mountedScreens = new WeakMap<Dispatch, MountedMainScreen>();
 
-function modelStatusFor(nano: NanoState): { tone: ModelTone; status: string } {
-  if (nano.status === "downloading") {
-    return { tone: "busy", status: `Downloading ${nano.percent}%` };
+function modelStatusFor(nano: NanoState): { tone: NanoStatusTone; status: string } {
+  if (nano.status === "unknown") {
+    return { tone: "ready", status: "Ready" };
   }
-  if (nano.status === "unsupported") {
-    return { tone: "warning", status: "Not available" };
-  }
-  if (nano.status === "needs-download") {
-    return { tone: "warning", status: "Needs download" };
-  }
-  return { tone: "ready", status: "Ready" };
+  return { tone: nanoStatusTone(nano), status: nanoStatusLabel(nano) };
 }
 
 function powerStepFor(view: MainView): PowerStep {
@@ -119,12 +106,10 @@ function powerControl(
 
 function modelBar(dispatch: Dispatch): {
   node: HTMLElement;
-  update(tone: ModelTone, status: string): void;
+  update(tone: NanoStatusTone, status: string): void;
   shake(): void;
 } {
-  const glyph = el("span", { class: "pz-model-bar__glyph", "aria-hidden": "true" });
-  const value = el("span", { class: "pz-model-bar__value pz-num" });
-  const status = el("span", { class: "pz-model-bar__status", role: "status" }, [glyph, value]);
+  const status = statusLine();
   const settingsButton = el(
     "button",
     { class: "pz-model-bar__settings", type: "button", "aria-label": "Model settings", title: "Model settings" },
@@ -133,22 +118,13 @@ function modelBar(dispatch: Dispatch): {
   settingsButton.addEventListener("click", () => dispatch.goTo("nano-setup"));
   const node = el("div", { class: "pz-model-bar" }, [
     el("span", { class: "pz-model-bar__icon", "aria-hidden": "true" }, [iconEl("device", 18)]),
-    el("span", { class: "pz-model-bar__text" }, [el("span", { class: "pz-model-bar__name" }, ["Gemini Nano"]), status]),
+    el("span", { class: "pz-model-bar__text" }, [
+      el("span", { class: "pz-model-bar__name" }, ["Gemini Nano"]),
+      status.node,
+    ]),
     settingsButton,
   ]);
   node.addEventListener("animationend", () => node.classList.remove(SHAKE_CLASS));
-  let shownTone: ModelTone | undefined;
-
-  function update(tone: ModelTone, statusText: string): void {
-    status.dataset.tone = tone;
-    value.textContent = statusText;
-    if (tone === shownTone) {
-      return;
-    }
-    const glyphIcon = MODEL_STATUS_GLYPHS[tone];
-    glyph.replaceChildren(glyphIcon === undefined ? el("span", { class: "pz-model-bar__dot" }) : iconEl(glyphIcon, 12));
-    shownTone = tone;
-  }
 
   function shake(): void {
     node.classList.remove(SHAKE_CLASS);
@@ -156,7 +132,7 @@ function modelBar(dispatch: Dispatch): {
     node.classList.add(SHAKE_CLASS);
   }
 
-  return { node, update, shake };
+  return { node, update: status.update, shake };
 }
 
 function mountMainScreen(dispatch: Dispatch): MountedMainScreen {

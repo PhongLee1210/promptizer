@@ -1,7 +1,7 @@
 import { browser } from "wxt/browser";
 import { el, iconEl } from "../dom";
-import { banner, button, headerSub, screenShell, setButtonBusy, statusPill } from "../components";
-import { nanoStatusLabel, type NanoState } from "../state-types";
+import { banner, footerNote, headerSub, screenShell, setButtonBusy, statusLine, surfaceButton } from "../components";
+import { nanoStatusLabel, nanoStatusTone, type NanoState } from "../state-types";
 import type { Dispatch } from "../types";
 
 interface SetupStep {
@@ -63,9 +63,8 @@ const SETUP_STEPS: SetupStep[] = [
 let stepsOpenChoice: boolean | undefined;
 
 function copyAction(value: string, dispatch: Dispatch): HTMLElement {
-  return button({
+  return surfaceButton({
     label: "Copy",
-    variant: "text",
     iconName: "copy",
     compact: true,
     onClick: () => {
@@ -79,13 +78,13 @@ function copyAction(value: string, dispatch: Dispatch): HTMLElement {
 
 function stepRow(step: SetupStep, index: number, dispatch: Dispatch): HTMLElement {
   const body: (Node | string)[] = [
-    el("p", { class: "pz-body-strong" }, [step.title]),
-    el("p", { class: "pz-caption pz-text-muted" }, [step.detail]),
+    el("p", { class: "pz-step__title" }, [step.title]),
+    el("p", { class: "pz-step__detail" }, [step.detail]),
   ];
   if (step.copyValue !== undefined) {
     body.push(
       el("div", { class: "pz-step__address" }, [
-        el("code", { class: "pz-step__code pz-caption" }, [step.copyValue]),
+        el("code", { class: "pz-step__code" }, [step.copyValue]),
         copyAction(step.copyValue, dispatch),
       ]),
     );
@@ -101,68 +100,68 @@ function stepRow(step: SetupStep, index: number, dispatch: Dispatch): HTMLElemen
     );
   }
   return el("li", { class: "pz-step" }, [
-    el("span", { class: "pz-step__num pz-caption" }, [String(index + 1)]),
+    el("span", { class: "pz-step__num pz-num", "aria-hidden": "true" }, [String(index + 1)]),
     el("div", { class: "pz-step__body" }, body),
   ]);
 }
 
-function cardActions(dispatch: Dispatch, nano: NanoState): HTMLElement {
-  const checkAgain = button({
+function modelActions(dispatch: Dispatch, nano: NanoState): HTMLElement {
+  const checkAgain = surfaceButton({
     label: "Check again",
-    variant: "text",
+    iconName: "retry",
     onClick: () => void dispatch.refreshNano(),
   });
   if (nano.status === "ready") {
-    return el("div", { class: "pz-row-actions" }, [checkAgain]);
+    return el("div", { class: "pz-nano-actions" }, [checkAgain]);
   }
-  const download = button({ label: "Download model", onClick: () => void dispatch.startNanoDownload() });
+  const download = surfaceButton({
+    label: "Download model",
+    iconName: "chevron-down",
+    tone: "brand",
+    onClick: () => void dispatch.startNanoDownload(),
+  });
   if (nano.status === "downloading") {
     setButtonBusy(download, true);
-    return el("div", { class: "pz-row-actions" }, [download]);
+    return el("div", { class: "pz-nano-actions" }, [download]);
   }
-  return el("div", { class: "pz-row-actions" }, [checkAgain, download]);
+  return el("div", { class: "pz-nano-actions" }, [checkAgain, download]);
 }
 
 function progressRow(nano: NanoState): HTMLElement {
-  const isDownloading = nano.status === "downloading";
-  return el(
-    "div",
-    {
-      class: "pz-nano-progress",
-      "data-active": isDownloading ? "" : undefined,
-      "aria-hidden": isDownloading ? undefined : "true",
-    },
-    [
-      el("div", { class: "pz-progress-track" }, [
-        el("div", { class: "pz-progress-fill", style: `width: ${nano.percent}%` }),
-      ]),
-      el("span", { class: "pz-caption pz-text-muted pz-num" }, [`${nano.percent}%`]),
-    ],
-  );
+  return el("div", { class: "pz-nano-progress" }, [
+    el("div", { class: "pz-progress-track" }, [
+      el("div", { class: "pz-progress-fill", style: `width: ${nano.percent}%` }),
+    ]),
+    el("span", { class: "pz-caption pz-text-muted pz-num" }, [`${nano.percent}%`]),
+  ]);
 }
 
-function statusCard(dispatch: Dispatch, nano: NanoState): HTMLElement {
-  const children: (Node | string)[] = [
-    el("div", { class: "pz-card__head" }, [
-      el("p", { class: "pz-overline pz-text-muted" }, ["On-device AI"]),
-      statusPill(nanoStatusLabel(nano), nano.status === "ready" ? "ready" : "standing-by"),
-    ]),
-    el("div", { class: "pz-model-card__row" }, [
-      iconEl("sparkle", 18),
-      el("span", { class: "pz-body" }, ["Gemini Nano"]),
+function modelCard(dispatch: Dispatch, nano: NanoState): HTMLElement {
+  const status = statusLine();
+  status.update(nanoStatusTone(nano), nanoStatusLabel(nano));
+  const children: HTMLElement[] = [
+    el("div", { class: "pz-card-row" }, [
+      el("span", { class: "pz-card-row__icon", "aria-hidden": "true" }, [iconEl("device", 16)]),
+      el("span", { class: "pz-card-row__text" }, [
+        el("span", { class: "pz-card-row__label" }, ["Gemini Nano"]),
+        status.node,
+      ]),
     ]),
   ];
-  if (nano.status !== "ready") {
+  if (nano.status === "downloading") {
     children.push(progressRow(nano));
   }
-  children.push(cardActions(dispatch, nano));
-  return el("div", { class: "pz-card", role: "status" }, children);
+  children.push(modelActions(dispatch, nano));
+  return el("div", { class: "pz-raised-card pz-nano-card" }, children);
 }
 
 function stepsFold(dispatch: Dispatch, nano: NanoState): HTMLElement {
-  const fold = el("details", { class: "pz-steps-fold" }, [
-    el("summary", { class: "pz-control" }, [
-      el("span", { class: "pz-overline pz-text-muted" }, ["Setup steps · once per computer"]),
+  const fold = el("details", { class: "pz-steps-fold pz-raised-card" }, [
+    el("summary", { class: "pz-steps-fold__summary pz-control" }, [
+      el("span", { class: "pz-card-row__text" }, [
+        el("span", { class: "pz-card-row__label" }, ["Setup steps"]),
+        el("span", { class: "pz-card-row__sublabel" }, ["Once per computer"]),
+      ]),
       iconEl("chevron-down", 16),
     ]),
     el(
@@ -181,7 +180,7 @@ function stepsFold(dispatch: Dispatch, nano: NanoState): HTMLElement {
 export function renderNanoSetupScreen(dispatch: Dispatch): HTMLElement {
   const nano = dispatch.getState().nano;
 
-  const body: (Node | string)[] = [statusCard(dispatch, nano)];
+  const body: (Node | string)[] = [modelCard(dispatch, nano)];
 
   if (nano.status === "unsupported") {
     body.push(
@@ -192,15 +191,7 @@ export function renderNanoSetupScreen(dispatch: Dispatch): HTMLElement {
     );
   }
 
-  body.push(
-    stepsFold(dispatch, nano),
-    el("p", { class: "pz-footer-note pz-micro" }, ["Chrome blocks links to its own settings, so copy and paste."]),
-  );
+  body.push(stepsFold(dispatch, nano), footerNote("Chrome blocks links to its own settings, so copy and paste."));
 
-  return screenShell(
-    headerSub({
-      title: "On-device AI",
-    }),
-    body,
-  );
+  return screenShell(headerSub({ title: "On-device AI" }), body, "nano-setup");
 }
