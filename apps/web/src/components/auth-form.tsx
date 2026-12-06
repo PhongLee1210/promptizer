@@ -1,14 +1,13 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { PASSWORD_MISMATCH_MESSAGE } from "@promptizer/shared";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { signInUrlFor } from "../lib/safe-redirect.ts";
-import type { AuthErrorBody, AuthFieldErrors } from "@promptizer/shared";
+import type { AuthFormState } from "@/server/auth-actions";
 
 export interface FormField {
   name: string;
@@ -18,75 +17,43 @@ export interface FormField {
 }
 
 interface AuthFormProps {
-  endpoint: string;
+  action: (previous: AuthFormState, formData: FormData) => Promise<AuthFormState>;
   fields: FormField[];
   submitLabel: string;
-  successDestination: string;
-  successMessage?: string;
   confirmPasswordField?: { name: string; mustMatch: string };
 }
 
-const NETWORK_ERROR = "Couldn't reach Promptizer. Check your connection and try again.";
+const INITIAL_STATE: AuthFormState = { values: {}, fieldErrors: {} };
 
-export function AuthForm({
-  endpoint,
-  fields,
-  submitLabel,
-  successDestination,
-  successMessage,
-  confirmPasswordField,
-}: AuthFormProps) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const [fieldErrors, setFieldErrors] = useState<AuthFieldErrors & Record<string, string | undefined>>({});
-  const [formError, setFormError] = useState<string>();
-  const [notice, setNotice] = useState<string>();
-  const [busy, setBusy] = useState(false);
+export function AuthForm({ action, fields, submitLabel, confirmPasswordField }: AuthFormProps) {
+  const [state, formAction, pending] = useActionState(action, INITIAL_STATE);
+  const [mismatchErrors, setMismatchErrors] = useState<AuthFormState["fieldErrors"]>();
+  const formRef = useRef<HTMLFormElement>(null);
+  const { values, formError, notice } = state;
+  const fieldErrors = mismatchErrors ?? state.fieldErrors;
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (state.notice) {
+      formRef.current?.reset();
+    }
+  }, [state]);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const formData = new FormData(form);
-    const payload = Object.fromEntries(fields.map(({ name }) => [name, String(formData.get(name) ?? "")]));
-    setFormError(undefined);
-    setNotice(undefined);
-    if (confirmPasswordField && payload[confirmPasswordField.name] !== payload[confirmPasswordField.mustMatch]) {
-      setFieldErrors({ [confirmPasswordField.name]: "The passwords do not match." });
+    const formData = new FormData(event.currentTarget);
+    if (
+      confirmPasswordField &&
+      formData.get(confirmPasswordField.name) !== formData.get(confirmPasswordField.mustMatch)
+    ) {
+      setMismatchErrors({ [confirmPasswordField.name]: PASSWORD_MISMATCH_MESSAGE });
       return;
     }
-    setFieldErrors({});
-    setBusy(true);
-    try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (response.ok) {
-        form.reset();
-        if (successMessage) {
-          setNotice(successMessage);
-        }
-        router.replace(successDestination);
-        router.refresh();
-        return;
-      }
-      const body = (await response.json().catch(() => undefined)) as AuthErrorBody | undefined;
-      if (body?.code === "unauthenticated") {
-        router.replace(signInUrlFor(pathname));
-        return;
-      }
-      setFieldErrors(body?.fields ?? {});
-      setFormError(body && !body.fields ? body.message : body ? undefined : NETWORK_ERROR);
-    } catch {
-      setFormError(NETWORK_ERROR);
-    } finally {
-      setBusy(false);
-    }
+    setMismatchErrors(undefined);
+    startTransition(() => formAction(formData));
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <form ref={formRef} action={formAction} onSubmit={handleSubmit} noValidate>
       <FieldGroup>
         {formError && (
           <Alert variant="destructive">
@@ -106,14 +73,15 @@ export function AuthForm({
               name={field.name}
               type={field.type}
               autoComplete={field.autoComplete}
+              defaultValue={values[field.name]}
               required
               aria-invalid={fieldErrors[field.name] ? true : undefined}
             />
             {fieldErrors[field.name] && <FieldError>{fieldErrors[field.name]}</FieldError>}
           </Field>
         ))}
-        <Button type="submit" disabled={busy}>
-          {busy ? "Please wait…" : submitLabel}
+        <Button type="submit" disabled={pending}>
+          {pending ? "Please wait…" : submitLabel}
         </Button>
       </FieldGroup>
     </form>

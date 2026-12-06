@@ -1,285 +1,205 @@
-import { el } from "../dom";
-import {
-  banner,
-  button,
-  footerNote,
-  headerMain,
-  powerButton,
-  regionCard,
-  screenShell,
-  settingRow,
-  statusPill,
-  toggle,
-  type PowerStep,
-} from "../components";
+import { el, iconEl } from "../dom";
+import { footerNote } from "../components";
 import { deriveMainView, type MainView } from "../main-view";
+import type { IconName } from "../../utils/icons";
 import type { Dispatch } from "../types";
-import type { ModelSlot, PlatformEntry, PopupState } from "../state-types";
+import type { NanoState } from "../state-types";
 
-function modelStatusLabel(slot: ModelSlot): string {
-  if (slot.status === "ready") {
-    return slot.device === "on-device" ? "On-device, Ready" : `${slot.providerLabel}, in use`;
-  }
-  if (slot.status === "downloading") {
-    return `Downloading ${slot.downloadPercent ?? 0}%`;
-  }
-  if (slot.status === "key-needed") {
-    return "Key needed";
-  }
-  if (slot.status === "unavailable") {
-    return "Not available on this computer";
-  }
-  return "Error";
+type PowerStep = "off" | "on";
+type ModelTone = "ready" | "busy" | "warning";
+
+interface MainScreenModel {
+  step: PowerStep;
+  percent: number;
+  powerLabel: string;
+  modelTone: ModelTone;
+  modelStatus: string;
+  modelBlocksPower: boolean;
+  modelNeedsSetup: boolean;
 }
 
-function slotRow(slot: ModelSlot, prefix?: string): HTMLElement {
-  return el("div", { class: "pz-model-card__row" }, [
-    el("span", { class: `pz-status-dot pz-status-dot--${slot.status === "ready" ? "ready" : "standing-by"}` }),
-    el("span", { class: "pz-body-strong" }, [prefix === undefined ? slot.modelName : `${prefix} ${slot.modelName}`]),
-    el("span", { class: "pz-caption pz-text-muted" }, [modelStatusLabel(slot)]),
-  ]);
+interface MountedMainScreen {
+  root: HTMLElement;
+  update(model: MainScreenModel): void;
 }
 
-function modelCard(dispatch: Dispatch, inUse: ModelSlot, slots: ModelSlot[], expanded: boolean): HTMLElement {
-  const footer: (Node | string)[] = [];
-  if (expanded) {
-    slots.forEach((slot, index) => {
-      footer.push(slotRow(slot, `${index + 1}`));
-      if (slot.status === "downloading") {
-        footer.push(
-          el("div", { class: "pz-progress-track" }, [
-            el("div", { class: "pz-progress-fill", style: `width: ${slot.downloadPercent ?? 0}%` }),
-          ]),
-        );
-      }
-    });
-  } else {
-    const fallback = slots.find((slot) => slot !== inUse);
-    if (fallback !== undefined) {
-      footer.push(el("p", { class: "pz-caption pz-text-muted" }, [`If it fails: ${fallback.modelName}, then more`]));
-    }
-  }
-  return regionCard({
-    iconName: inUse.device === "on-device" ? "device" : "cloud",
-    title: inUse.modelName,
-    caption: [modelStatusLabel(inUse)],
-    label: `Model: ${inUse.modelName}, ${modelStatusLabel(inUse)}`,
-    onClick: () => dispatch.goTo("models"),
-    footer,
-  });
-}
+const RING_RADIUS = 46;
+const RING_CENTER = 50;
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+const SHAKE_CLASS = "pz-model-bar--shake";
+const MODEL_STATUS_GLYPHS: Record<ModelTone, IconName | undefined> = {
+  ready: "check",
+  busy: undefined,
+  warning: "warning",
+};
 
-function suggestsOnRequest(state: PopupState, view: MainView): boolean {
-  if (state.suggest.mode === "onRequest") {
-    return true;
-  }
-  return view.kind === "active" && view.slot.device === "cloud" && !state.suggest.cloudLive;
-}
+const mountedScreens = new WeakMap<Dispatch, MountedMainScreen>();
 
-function heroCopy(state: PopupState, view: MainView): { title: string; caption: string } {
-  if (view.kind === "paused") {
-    return { title: "Suggestions are paused", caption: "Nothing is analysed or changed" };
+function modelStatusFor(nano: NanoState): { tone: ModelTone; status: string } {
+  if (nano.status === "downloading") {
+    return { tone: "busy", status: `Downloading ${nano.percent}%` };
   }
-  if (view.kind === "site-off") {
-    return { title: `Off for ${view.site.label}`, caption: "Still on for your other platforms" };
+  if (nano.status === "unsupported") {
+    return { tone: "warning", status: "Not available" };
   }
-  if (view.kind === "backup") {
-    return {
-      title: "Suggesting with a backup model",
-      caption: "Nothing for you to do. It switches back automatically",
-    };
+  if (nano.status === "needs-download") {
+    return { tone: "warning", status: "Needs download" };
   }
-  if (view.kind === "primary-unavailable") {
-    return { title: "Can't suggest yet", caption: "Gemini Nano isn't available on this computer" };
-  }
-  if (view.kind === "nano-downloading") {
-    return { title: "Setting up on-device AI", caption: `Gemini Nano is ${view.percent}% downloaded` };
-  }
-  if (view.kind === "nano-setup") {
-    return {
-      title: "On-device AI needs setup",
-      caption:
-        view.status === "unsupported"
-          ? "Chrome reports no on-device model here"
-          : "Gemini Nano hasn't been downloaded yet",
-    };
-  }
-  if (view.kind === "unsupported") {
-    return { title: "Not on a supported site", caption: "No chat box found in this tab" };
-  }
-  if (suggestsOnRequest(state, view)) {
-    return { title: "Suggesting on request", caption: "Click the Promptizer badge in the message box" };
-  }
-  return { title: "Suggesting as you type", caption: "Start typing in the message box" };
-}
-
-function statusPillFor(view: MainView): HTMLElement {
-  if (view.kind === "active") {
-    return statusPill("Active", "ready");
-  }
-  if (view.kind === "paused") {
-    return statusPill("Paused", "standing-by");
-  }
-  if (view.kind === "site-off") {
-    return statusPill(`Off for ${view.site.label}`, "standing-by");
-  }
-  if (view.kind === "unsupported") {
-    return statusPill("Not on this site", "standing-by");
-  }
-  if (view.kind === "backup") {
-    return statusPill("Using backup", "warning");
-  }
-  if (view.kind === "nano-downloading") {
-    const pill = statusPill(`Setting up ${view.percent}%`, "warning");
-    pill.querySelector(".pz-status-dot")?.classList.add("pz-status-dot--busy");
-    return pill;
-  }
-  if (view.kind === "nano-setup") {
-    return statusPill("Setup needed", "warning");
-  }
-  return statusPill("Needs attention", "error");
+  return { tone: "ready", status: "Ready" };
 }
 
 function powerStepFor(view: MainView): PowerStep {
-  if (view.kind === "nano-downloading") {
-    return "busy";
+  switch (view.kind) {
+    case "active":
+      return "on";
+    case "paused":
+    case "nano-downloading":
+    case "nano-setup":
+      return "off";
   }
-  return view.kind === "active" || view.kind === "backup" ? "on" : "off";
 }
 
-function siteForHostname(state: PopupState, hostname: string | undefined): PlatformEntry | undefined {
-  if (hostname === undefined) {
-    return undefined;
-  }
-  return state.platforms.find((p) => hostname === p.hostname || hostname.endsWith(`.${p.hostname}`));
+function buildModel(dispatch: Dispatch): MainScreenModel {
+  const state = dispatch.getState();
+  const view = deriveMainView(state);
+  const model = modelStatusFor(state.nano);
+  const modelBlocksPower = model.tone !== "ready";
+  const step = modelBlocksPower ? "off" : powerStepFor(view);
+  const percent = step === "on" ? 100 : 0;
+  const powerLabels: Record<PowerStep, string> = { on: "On", off: "Off" };
+  return {
+    step,
+    percent,
+    powerLabel: powerLabels[step],
+    modelTone: model.tone,
+    modelStatus: model.status,
+    modelBlocksPower,
+    modelNeedsSetup: model.tone === "warning",
+  };
 }
 
-function siteToggleRow(dispatch: Dispatch, site: PlatformEntry, powerOn: boolean): HTMLElement {
-  return settingRow({
-    label: `Suggest on ${site.label}`,
-    control: toggle({
-      id: "pz-site-toggle",
-      checked: site.enabled,
-      disabled: !powerOn,
-      label: `Suggest on ${site.label}`,
-      onChange: async (checked) => {
-        await dispatch.updateState((s) => ({
-          ...s,
-          platforms: s.platforms.map((p) => (p.id === site.id ? { ...p, enabled: checked } : p)),
-        }));
-      },
-    }),
-  });
+function ringCircle(className: string): SVGCircleElement {
+  const circle = document.createElementNS(SVG_NAMESPACE, "circle");
+  circle.setAttribute("class", className);
+  circle.setAttribute("cx", String(RING_CENTER));
+  circle.setAttribute("cy", String(RING_CENTER));
+  circle.setAttribute("r", String(RING_RADIUS));
+  circle.setAttribute("pathLength", "100");
+  return circle;
 }
 
-function setupActivity(percent: number): HTMLElement {
-  return el("div", { class: "pz-setup-activity", role: "status", "aria-live": "polite" }, [
-    el("div", { class: "pz-setup-activity__head" }, [
-      el("span", { class: "pz-setup-activity__pulse", "aria-hidden": "true" }),
-      el("span", { class: "pz-body-strong" }, ["Preparing Gemini Nano"]),
-      el("span", { class: "pz-caption pz-text-muted pz-num" }, [`${percent}%`]),
-    ]),
-    el("div", { class: "pz-progress-track" }, [el("div", { class: "pz-progress-fill", style: `width: ${percent}%` })]),
+function powerRing(): SVGSVGElement {
+  const ring = document.createElementNS(SVG_NAMESPACE, "svg");
+  ring.setAttribute("class", "pz-power__ring");
+  ring.setAttribute("viewBox", "0 0 100 100");
+  ring.setAttribute("aria-hidden", "true");
+  ring.append(ringCircle("pz-power__track"), ringCircle("pz-power__progress"));
+  return ring;
+}
+
+function powerControl(
+  dispatch: Dispatch,
+  rejectBlockedPress: () => boolean,
+): { node: HTMLButtonElement; label: HTMLElement } {
+  const label = el("span", { class: "pz-power__label pz-num" });
+  const node = el("button", { class: "pz-power", type: "button" }, [
+    powerRing(),
+    el("span", { class: "pz-power__face" }, [iconEl("power", 30), label]),
   ]);
+  node.addEventListener("click", async () => {
+    if (rejectBlockedPress()) {
+      return;
+    }
+    const wasEnabled = dispatch.getState().globalEnabled;
+    await dispatch.updateState((state) => ({ ...state, globalEnabled: !state.globalEnabled }));
+    dispatch.announce(wasEnabled ? "Suggestions paused" : "Suggestions active");
+  });
+  return { node, label };
 }
 
-function modelRegion(dispatch: Dispatch, state: PopupState, view: MainView): HTMLElement | undefined {
-  if (view.kind === "nano-downloading") {
-    return el("div", { class: "pz-card pz-card--setup", role: "status" }, [
-      setupActivity(view.percent),
-      el("p", { class: "pz-caption pz-text-muted" }, ["Keep Chrome open while this finishes."]),
-      button({ label: "Setup details", variant: "outline", compact: true, onClick: () => dispatch.goTo("nano-setup") }),
-    ]);
+function modelBar(dispatch: Dispatch): {
+  node: HTMLElement;
+  update(tone: ModelTone, status: string): void;
+  shake(): void;
+} {
+  const glyph = el("span", { class: "pz-model-bar__glyph", "aria-hidden": "true" });
+  const value = el("span", { class: "pz-model-bar__value pz-num" });
+  const status = el("span", { class: "pz-model-bar__status", role: "status" }, [glyph, value]);
+  const settingsButton = el(
+    "button",
+    { class: "pz-model-bar__settings", type: "button", "aria-label": "Model settings", title: "Model settings" },
+    [iconEl("sliders", 16)],
+  );
+  settingsButton.addEventListener("click", () => dispatch.goTo("nano-setup"));
+  const node = el("div", { class: "pz-model-bar" }, [
+    el("span", { class: "pz-model-bar__icon", "aria-hidden": "true" }, [iconEl("device", 18)]),
+    el("span", { class: "pz-model-bar__text" }, [el("span", { class: "pz-model-bar__name" }, ["Gemini Nano"]), status]),
+    settingsButton,
+  ]);
+  node.addEventListener("animationend", () => node.classList.remove(SHAKE_CLASS));
+  let shownTone: ModelTone | undefined;
+
+  function update(tone: ModelTone, statusText: string): void {
+    status.dataset.tone = tone;
+    value.textContent = statusText;
+    if (tone === shownTone) {
+      return;
+    }
+    const glyphIcon = MODEL_STATUS_GLYPHS[tone];
+    glyph.replaceChildren(glyphIcon === undefined ? el("span", { class: "pz-model-bar__dot" }) : iconEl(glyphIcon, 12));
+    shownTone = tone;
   }
-  if (view.kind === "nano-setup") {
-    return el("div", { class: "pz-card" }, [
-      el("p", { class: "pz-overline pz-text-muted" }, ["Model"]),
-      el("p", { class: "pz-body" }, [
-        view.status === "unsupported"
-          ? "Gemini Nano isn't enabled in this Chrome yet."
-          : "Gemini Nano still needs a one-time download.",
-      ]),
-      button({ label: "Show setup steps", onClick: () => dispatch.goTo("nano-setup") }),
-      button({ label: "Add a backup model", variant: "outline", onClick: () => dispatch.goTo("models") }),
-    ]);
+
+  function shake(): void {
+    node.classList.remove(SHAKE_CLASS);
+    void node.offsetWidth;
+    node.classList.add(SHAKE_CLASS);
   }
-  if (view.kind === "primary-unavailable") {
-    return el("div", { class: "pz-card" }, [
-      el("p", { class: "pz-overline pz-text-muted" }, ["Model"]),
-      el("p", { class: "pz-body" }, ["Gemini Nano isn't available on this computer"]),
-      button({ label: "Add a backup model", onClick: () => dispatch.goTo("models") }),
-    ]);
+
+  return { node, update, shake };
+}
+
+function mountMainScreen(dispatch: Dispatch): MountedMainScreen {
+  let modelBlocksPower = false;
+  const header = modelBar(dispatch);
+  const power = powerControl(dispatch, () => {
+    if (!modelBlocksPower) {
+      return false;
+    }
+    header.shake();
+    dispatch.announce("Gemini Nano isn't ready. Open model settings to set it up");
+    return true;
+  });
+  const setupLink = el("button", { class: "pz-main__setup-link", type: "button" }, ["Show setup steps"]);
+  setupLink.addEventListener("click", () => dispatch.goTo("nano-setup"));
+
+  const root = el("div", { class: "pz-screen pz-screen--main" }, [
+    el("header", { class: "pz-main__header" }, [header.node]),
+    el("div", { class: "pz-main__stage" }, [power.node]),
+    el("div", { class: "pz-main__footer" }, [setupLink, footerNote("Runs on-device. Nothing leaves your computer.")]),
+  ]);
+
+  function update(next: MainScreenModel): void {
+    modelBlocksPower = next.modelBlocksPower;
+    root.dataset.step = next.step;
+    root.style.setProperty("--pz-power-progress", String(next.percent));
+    power.node.setAttribute("aria-pressed", String(next.step !== "off"));
+    power.node.setAttribute("aria-label", next.step === "off" ? "Turn suggestions on" : "Turn suggestions off");
+    power.label.textContent = next.powerLabel;
+    setupLink.dataset.visible = String(next.modelNeedsSetup);
+    setupLink.tabIndex = next.modelNeedsSetup ? 0 : -1;
+    header.update(next.modelTone, next.modelStatus);
   }
-  if (view.kind === "backup") {
-    return modelCard(dispatch, view.slot, view.allSlots, true);
-  }
-  if (view.kind === "active") {
-    return modelCard(dispatch, view.slot, state.modelOrder, false);
-  }
-  return undefined;
+
+  return { root, update };
 }
 
 export function renderMainScreen(dispatch: Dispatch): HTMLElement {
-  const state = dispatch.getState();
-  const hostname = dispatch.getActiveHostname();
-  const view = deriveMainView(state, hostname);
-  const compact = view.kind === "backup" || view.kind === "all-failing";
-  const powerOn = state.globalEnabled;
-  const copy = heroCopy(state, view);
-  const site = view.kind === "unsupported" ? undefined : siteForHostname(state, hostname);
-
-  const powerButtonNode = powerButton({
-    on: powerOn,
-    step: powerStepFor(view),
-    compact,
-    onClick: async () => {
-      await dispatch.updateState((s) => ({ ...s, globalEnabled: !s.globalEnabled }));
-      dispatch.announce(powerOn ? "Suggestions paused" : "Suggestions active");
-    },
-  });
-
-  const region: HTMLElement[] = [];
-  if (site !== undefined) {
-    region.push(siteToggleRow(dispatch, site, powerOn));
+  let mounted = mountedScreens.get(dispatch);
+  if (mounted === undefined) {
+    mounted = mountMainScreen(dispatch);
+    mountedScreens.set(dispatch, mounted);
   }
-  const modelNode = modelRegion(dispatch, state, view);
-  if (modelNode !== undefined) {
-    region.push(modelNode);
-  }
-
-  const content: (Node | string)[] = [
-    el("div", { class: "pz-main-connect" }, [powerButtonNode]),
-    el("p", { class: "pz-main-status" }, [copy.title]),
-    el("p", { class: "pz-caption pz-text-muted" }, [copy.caption]),
-  ];
-  if (region.length > 0) {
-    content.push(el("div", { class: "pz-main-region" }, region));
-  }
-
-  if (view.kind === "backup") {
-    content.push(
-      banner({
-        kind: "warning",
-        text: `While a cloud model is in use, your prompt text is sent to ${view.slot.providerLabel}.`,
-      }),
-    );
-  }
-  if (view.kind === "all-failing") {
-    content.push(
-      banner({
-        kind: "danger",
-        text: "Couldn't reach any model. Prompts are being sent unchanged.",
-        action: button({ label: "Check models", variant: "text", onClick: () => dispatch.goTo("models") }),
-      }),
-    );
-  }
-  if (!compact) {
-    content.push(footerNote("On-device suggestions never leave your computer."));
-  }
-
-  return screenShell(
-    headerMain({ statusPillNode: statusPillFor(view), siteLabel: site?.label }),
-    [el("div", { class: "pz-main-content" }, content)],
-    "main",
-  );
+  mounted.update(buildModel(dispatch));
+  return mounted.root;
 }

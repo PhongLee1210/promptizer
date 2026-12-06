@@ -19,9 +19,6 @@
   transition-duration: var(--pz-dur-instant);
 }
 
-.pz-nav-row.pz-control:active,
-.pz-provider-row--button.pz-control:active,
-.pz-region-card__main.pz-control:active,
 .pz-steps-fold > summary.pz-control:active {
   transform: none;
 }

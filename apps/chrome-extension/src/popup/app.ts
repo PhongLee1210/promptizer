@@ -2,11 +2,9 @@ import { el } from "./dom";
 import { liveRegion } from "./components";
 import { renderNavRail } from "./nav-rail";
 import { getActiveTabHostname, loadPopupState, onPopupStateChanged, readCachedState, savePopupState } from "./storage";
-import { defaultPopupState, syncModelOrderStatus, type PopupState } from "./state-types";
+import { defaultPopupState, type PopupState } from "./state-types";
 import { renderMainScreen } from "./screens/main";
-import { renderModelsScreen } from "./screens/models";
 import { renderPlatformsScreen } from "./screens/platforms";
-import { renderProvidersScreen } from "./screens/providers";
 import { renderSuggestionsScreen } from "./screens/suggestions";
 import { renderNanoSetupScreen } from "./screens/nano-setup";
 import { renderAccountScreen } from "./screens/account";
@@ -17,8 +15,6 @@ import type { Dispatch, PopupScreen } from "./types";
 const SCREENS: Record<PopupScreen, (dispatch: Dispatch) => HTMLElement> = {
   main: renderMainScreen,
   platforms: renderPlatformsScreen,
-  models: renderModelsScreen,
-  providers: renderProvidersScreen,
   suggestions: renderSuggestionsScreen,
   "nano-setup": renderNanoSetupScreen,
   account: renderAccountScreen,
@@ -45,7 +41,7 @@ function focusedNavTarget(): string | undefined {
 }
 
 export async function mountPopup(root: HTMLElement): Promise<void> {
-  let state = syncModelOrderStatus(readCachedState() ?? defaultPopupState());
+  let state = readCachedState() ?? defaultPopupState();
   let activeHostname: string | undefined;
   let screen: PopupScreen = "main";
   let nanoTracking = false;
@@ -102,7 +98,7 @@ export async function mountPopup(root: HTMLElement): Promise<void> {
       return screen;
     },
     async updateState(mutator) {
-      state = syncModelOrderStatus(mutator(state));
+      state = mutator(state);
       await savePopupState(state);
       render();
     },
@@ -126,7 +122,10 @@ export async function mountPopup(root: HTMLElement): Promise<void> {
   function render(): void {
     const navTargetToRefocus = focusedNavTarget();
     railHost.replaceChildren(renderNavRail(dispatch));
-    screenHost.replaceChildren(SCREENS[screen](dispatch));
+    const nextScreen = SCREENS[screen](dispatch);
+    if (screenHost.firstElementChild !== nextScreen) {
+      screenHost.replaceChildren(nextScreen);
+    }
     if (navTargetToRefocus !== undefined) {
       railHost.querySelector<HTMLElement>(`[data-nav-target="${navTargetToRefocus}"]`)?.focus();
     }
@@ -134,18 +133,14 @@ export async function mountPopup(root: HTMLElement): Promise<void> {
 
   render();
 
-  state = syncModelOrderStatus(await loadPopupState());
+  state = await loadPopupState();
   activeHostname = await getActiveTabHostname();
   render();
 
   await refreshNano();
 
   onPopupStateChanged((next: PopupState) => {
-    state = syncModelOrderStatus(next);
+    state = next;
     render();
   });
-
-  if (screen === "main") {
-    screenHost.querySelector<HTMLElement>(".pz-power-button")?.focus();
-  }
 }

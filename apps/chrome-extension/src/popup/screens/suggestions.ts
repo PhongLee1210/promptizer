@@ -1,6 +1,6 @@
 import { el } from "../dom";
 import { headerSub, screenShell, sectionHeading, settingRow, settingsGroup, toggle } from "../components";
-import { allCategoriesOff, hasConnectedCloudProvider, type PopupState, type SuggestCategory } from "../state-types";
+import { allCategoriesOff, type PopupState, type SuggestCategory } from "../state-types";
 import type { Dispatch } from "../types";
 
 interface CategoryRow {
@@ -16,7 +16,6 @@ const CATEGORY_ROWS: CategoryRow[] = [
 ];
 
 function whenGroup(dispatch: Dispatch, state: PopupState): HTMLElement {
-  const cloudConnected = hasConnectedCloudProvider(state);
   return settingsGroup(sectionHeading("When"), [
     settingRow({
       label: "Suggest as I type",
@@ -30,19 +29,6 @@ function whenGroup(dispatch: Dispatch, state: PopupState): HTMLElement {
             ...s,
             suggest: { ...s.suggest, mode: checked ? "live" : "onRequest" },
           }));
-        },
-      }),
-    }),
-    settingRow({
-      label: "Cloud models as you type",
-      sublabel: cloudConnected ? "Sends drafts to your provider. Uses your API quota." : "No cloud model connected",
-      control: toggle({
-        id: "pz-suggest-cloud-live",
-        checked: state.suggest.cloudLive && cloudConnected,
-        disabled: !cloudConnected,
-        label: "Allow as-you-type with cloud models",
-        onChange: async (checked) => {
-          await dispatch.updateState((s) => ({ ...s, suggest: { ...s.suggest, cloudLive: checked } }));
         },
       }),
     }),

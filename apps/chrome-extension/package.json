@@ -4,6 +4,7 @@
   "version": "0.2.0",
   "scripts": {
     "dev": "wxt",
+    "dev:mockup": "vite --config mockup/vite.config.ts",
     "build": "wxt build && bash scripts/assert-manifest.sh",
     "zip": "wxt zip && bash scripts/assert-manifest.sh",
     "test": "pnpm run test:unit && pnpm run test:e2e",

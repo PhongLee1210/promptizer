@@ -124,3 +124,4 @@ All mocks → [chrome-api-mocks.md](references/chrome-api-mocks.md)
 - [unit-integration-testing.md](references/unit-integration-testing.md) — Jest patterns, mocking, component tests
 - [e2e-testing-puppeteer.md](references/e2e-testing-puppeteer.md) — Puppeteer setup, popup/content/SW tests
 - [chrome-api-mocks.md](references/chrome-api-mocks.md) — Full chrome.* mock templates
+- [verify-site.md](references/verify-site.md) — Full guide browser-first manual verification

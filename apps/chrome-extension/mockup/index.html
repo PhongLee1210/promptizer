@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Promptizer popup mockup</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font:
+          13px/1.4 system-ui,
+          sans-serif;
+        --chrome-toolbar: #35363a;
+        --chrome-frame: #202124;
+      }
+      body {
+        margin: 0;
+        display: grid;
+        grid-template-columns: 260px 1fr;
+        min-height: 100vh;
+        background: #18191b;
+        color: #e8eaed;
+      }
+      .controls {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 20px;
+        border-right: 1px solid #2f3033;
+      }
+      .controls h1 {
+        margin: 0;
+        font-size: 15px;
+      }
+      .controls label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        color: #9aa0a6;
+      }
+      .controls label.inline {
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+      }
+      .controls select,
+      .controls input[type="url"],
+      .controls button {
+        font: inherit;
+        color: inherit;
+        background: #2a2b2e;
+        border: 1px solid #3c4043;
+        border-radius: 6px;
+        padding: 6px 8px;
+      }
+      .controls button {
+        cursor: pointer;
+      }
+      .browser {
+        padding: 24px;
+        overflow: auto;
+      }
+      .browser-window {
+        min-width: 720px;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #f1f3f4;
+        box-shadow: 0 12px 40px rgb(0 0 0 / 0.5);
+      }
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        background: var(--chrome-toolbar);
+      }
+      .omnibox {
+        flex: 1;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: var(--chrome-frame);
+        color: #bdc1c6;
+      }
+      .extension-icon {
+        width: 28px;
+        height: 28px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: #4a4c50;
+      }
+      .extension-icon img {
+        width: 16px;
+        height: 16px;
+      }
+      .viewport {
+        position: relative;
+        height: calc(var(--popup-height) * var(--zoom) + 80px);
+        background: repeating-linear-gradient(45deg, #e8eaed 0 12px, #f1f3f4 12px 24px);
+      }
+      .popup-bubble {
+        position: absolute;
+        top: 6px;
+        right: 12px;
+        width: calc(440px * var(--zoom));
+        height: calc(var(--popup-height) * var(--zoom));
+        overflow: hidden;
+        background: #fff;
+        box-shadow:
+          0 0 0 1px rgb(0 0 0 / 0.25),
+          0 8px 24px rgb(0 0 0 / 0.35);
+      }
+      .popup-bubble[data-corners="mac"] {
+        border-radius: 12px;
+      }
+      .popup-bubble iframe {
+        width: 440px;
+        height: var(--popup-height);
+        border: 0;
+        display: block;
+        transform: scale(var(--zoom));
+        transform-origin: 0 0;
+      }
+    </style>
+  </head>
+  <body>
+    <form class="controls" id="controls">
+      <h1>Popup mockup</h1>
+      <label>
+        Gemini Nano availability
+        <select name="availability">
+          <option value="available">available</option>
+          <option value="downloadable">downloadable</option>
+          <option value="downloading">downloading</option>
+          <option value="unavailable">unavailable</option>
+        </select>
+      </label>
+      <label>
+        Active tab URL
+        <input type="url" name="activeTabUrl" />
+      </label>
+      <label>
+        Chrome frame corners
+        <select name="frameCorners">
+          <option value="mac">macOS (12px)</option>
+          <option value="square">square</option>
+        </select>
+      </label>
+      <label>
+        Zoom
+        <select name="zoom">
+          <option value="1">100%</option>
+          <option value="1.5">150%</option>
+          <option value="2">200%</option>
+        </select>
+      </label>
+      <label class="inline"><input type="checkbox" name="outlines" /> Outline every element</label>
+      <button type="button" id="reload">Reload popup</button>
+      <button type="button" id="reset">Reset extension storage</button>
+    </form>
+    <main class="browser">
+      <div class="browser-window">
+        <div class="toolbar">
+          <div class="omnibox" id="omnibox"></div>
+          <div class="extension-icon"><img src="/icon/32.png" alt="" /></div>
+        </div>
+        <div class="viewport" id="viewport">
+          <div class="popup-bubble" id="bubble">
+            <iframe id="popup-frame" src="./popup.html" title="Promptizer popup"></iframe>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./shell.ts"></script>
+  </body>
+</html>

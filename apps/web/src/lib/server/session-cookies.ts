@@ -6,7 +6,20 @@ const REFRESH_COOKIE = "promptizer_refresh";
 const REFRESH_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 const BEARER_PREFIX = "Bearer ";
 
-function serializeCookie(name: string, value: string, maxAgeSeconds: number, path: string): string {
+const REFRESH_COOKIE_PATH = "/api/auth";
+
+export interface SessionCookie {
+  name: string;
+  value: string;
+  maxAgeSeconds: number;
+  path: string;
+}
+
+export function sendsCookiesOverHttpsOnly(): boolean {
+  return process.env.NODE_ENV === "production";
+}
+
+function serializeCookie({ name, value, maxAgeSeconds, path }: SessionCookie): string {
   const attributes = [
     `${name}=${encodeURIComponent(value)}`,
     `Path=${path}`,
@@ -14,7 +27,7 @@ function serializeCookie(name: string, value: string, maxAgeSeconds: number, pat
     "HttpOnly",
     "SameSite=Lax",
   ];
-  if (process.env.NODE_ENV === "production") {
+  if (sendsCookiesOverHttpsOnly()) {
     attributes.push("Secure");
   }
   return attributes.join("; ");
@@ -34,16 +47,28 @@ function readCookie(request: Request, name: string): string | undefined {
   return undefined;
 }
 
-export function buildSessionCookies(session: AuthSession): string[] {
+export function sessionCookiesOf(session: AuthSession): SessionCookie[] {
   const accessMaxAge = Math.max(session.expiresAt - Math.floor(Date.now() / 1000), 0);
   return [
-    serializeCookie(ACCESS_COOKIE, session.accessToken, accessMaxAge, "/"),
-    serializeCookie(REFRESH_COOKIE, session.refreshToken, REFRESH_COOKIE_MAX_AGE_SECONDS, "/api/auth"),
+    { name: ACCESS_COOKIE, value: session.accessToken, maxAgeSeconds: accessMaxAge, path: "/" },
+    {
+      name: REFRESH_COOKIE,
+      value: session.refreshToken,
+      maxAgeSeconds: REFRESH_COOKIE_MAX_AGE_SECONDS,
+      path: REFRESH_COOKIE_PATH,
+    },
   ];
 }
 
+export function buildSessionCookies(session: AuthSession): string[] {
+  return sessionCookiesOf(session).map(serializeCookie);
+}
+
 export function buildClearedSessionCookies(): string[] {
-  return [serializeCookie(ACCESS_COOKIE, "", 0, "/"), serializeCookie(REFRESH_COOKIE, "", 0, "/api/auth")];
+  return [
+    serializeCookie({ name: ACCESS_COOKIE, value: "", maxAgeSeconds: 0, path: "/" }),
+    serializeCookie({ name: REFRESH_COOKIE, value: "", maxAgeSeconds: 0, path: REFRESH_COOKIE_PATH }),
+  ];
 }
 
 export function readAccessToken(request: Request): string | undefined {

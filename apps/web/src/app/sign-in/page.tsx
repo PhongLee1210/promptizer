@@ -3,6 +3,7 @@ import { AuthCard } from "@/components/auth-card";
 import { AuthForm } from "@/components/auth-form";
 import { safeDestination } from "@/lib/safe-redirect";
 import { redirectAwayWhenSignedIn } from "@/lib/server/page-session";
+import { signIn } from "@/server/auth-actions";
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
   const destination = safeDestination((await searchParams).next);
@@ -21,9 +22,8 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       }
     >
       <AuthForm
-        endpoint="/api/auth/sign-in"
+        action={signIn.bind(null, destination)}
         submitLabel="Sign in"
-        successDestination={destination}
         fields={[
           { name: "email", label: "Email", type: "email", autoComplete: "username" },
           { name: "password", label: "Password", type: "password", autoComplete: "current-password" },

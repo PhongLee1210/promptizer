@@ -6,6 +6,7 @@ export const PASSWORD_MAX_BYTES = 72;
 export const CLIENT_KIND_HEADER = "X-Promptizer-Client";
 export const EXTENSION_CLIENT_KIND = "extension";
 export const NAME_MAX_LENGTH = 80;
+export const PASSWORD_MISMATCH_MESSAGE = "The passwords do not match.";
 
 export interface AuthUser {
   id: string;

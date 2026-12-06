@@ -187,8 +187,7 @@ export function renderNanoSetupScreen(dispatch: Dispatch): HTMLElement {
     body.push(
       banner({
         kind: "warning",
-        text: "Chrome reports no on-device model here. Work through the steps, or add a cloud backup model.",
-        action: button({ label: "Models", variant: "text", compact: true, onClick: () => dispatch.goTo("models") }),
+        text: "Chrome reports no on-device model here. Work through the steps below to turn it on.",
       }),
     );
   }

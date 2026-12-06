@@ -18,13 +18,6 @@ export const BUILTIN_PLATFORMS: BuiltinPlatform[] = [
 
 const CUSTOM_PLATFORM_LOGO: IconName = "globe";
 
-export function findPlatformByHostname(hostname: string): BuiltinPlatform | undefined {
-  const normalized = hostname.toLowerCase();
-  return BUILTIN_PLATFORMS.find(
-    (platform) => normalized === platform.hostname || normalized.endsWith(`.${platform.hostname}`),
-  );
-}
-
 export function platformLogoFor(platformId: string): IconName {
   return BUILTIN_PLATFORMS.find((platform) => platform.id === platformId)?.logo ?? CUSTOM_PLATFORM_LOGO;
 }

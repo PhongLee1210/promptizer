@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AuthCard } from "@/components/auth-card";
 import { AuthForm } from "@/components/auth-form";
 import { redirectAwayWhenSignedIn } from "@/lib/server/page-session";
+import { register } from "@/server/auth-actions";
 
 export default async function SignUpPage() {
   await redirectAwayWhenSignedIn("/");
@@ -19,9 +20,8 @@ export default async function SignUpPage() {
       }
     >
       <AuthForm
-        endpoint="/api/auth/register"
+        action={register}
         submitLabel="Create account"
-        successDestination="/"
         fields={[
           { name: "name", label: "Name", type: "text", autoComplete: "name" },
           { name: "email", label: "Email", type: "email", autoComplete: "username" },

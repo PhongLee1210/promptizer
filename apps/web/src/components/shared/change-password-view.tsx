@@ -3,6 +3,7 @@ import { AuthForm } from "@/components/auth-form";
 import { PageHeader } from "@/components/page-header";
 import { ALL_PROMPTS_BACK_LINK } from "@/components/prompt-page-layout";
 import { Card, CardContent } from "@/components/ui/card";
+import { changeOwnPassword } from "@/server/auth-actions";
 
 export function ChangePasswordView() {
   return (
@@ -18,10 +19,8 @@ export function ChangePasswordView() {
         <Card className="w-full max-w-md">
           <CardContent>
             <AuthForm
-              endpoint="/api/auth/change-password"
+              action={changeOwnPassword}
               submitLabel="Change password"
-              successDestination="/account/password"
-              successMessage="Your password has been changed."
               confirmPasswordField={{ name: "confirmPassword", mustMatch: "newPassword" }}
               fields={[
                 {
