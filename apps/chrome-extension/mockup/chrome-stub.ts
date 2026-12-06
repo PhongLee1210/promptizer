@@ -1,6 +1,5 @@
 import type { LanguageModelApi, LanguageModelSession, NanoAvailability } from "../src/content/nano";
 import { EXTENSION_STORAGE_KEY, readMockupSettings } from "./settings";
-import { STATUS_SCENARIO_AVAILABILITY, scenarioFromLocation, variantFromLocation } from "./variants/design-variant";
 
 type StorageRecord = Record<string, unknown>;
 type StorageChanges = Record<string, { oldValue?: unknown; newValue?: unknown }>;
@@ -9,13 +8,9 @@ type DownloadMonitorSetup = (monitor: EventTarget) => void;
 
 const DOWNLOAD_PROGRESS_STEPS = 20;
 const MOCK_PROMPT_DELAY_MS = 600;
-const FROZEN_DOWNLOAD_FRACTION = 0.5;
-const POPUP_STATE_STORAGE_KEY = "popupState";
 
 const settings = readMockupSettings();
-const scenario = scenarioFromLocation();
-const storageKey =
-  scenario === undefined ? EXTENSION_STORAGE_KEY : `${EXTENSION_STORAGE_KEY}.${variantFromLocation()}.${scenario}`;
+const storageKey = EXTENSION_STORAGE_KEY;
 const storageListeners = new Set<StorageChangeListener>();
 
 function wait(durationMs: number): Promise<void> {
@@ -92,24 +87,12 @@ const chromeStub = {
   },
 };
 
-let modelAvailability: NanoAvailability =
-  scenario === undefined ? settings.availability : STATUS_SCENARIO_AVAILABILITY[scenario];
-
-if (scenario !== undefined) {
-  localStorage.setItem(
-    storageKey,
-    JSON.stringify({ [POPUP_STATE_STORAGE_KEY]: { globalEnabled: scenario !== "paused" } }),
-  );
-}
+let modelAvailability: NanoAvailability = settings.availability;
 
 async function simulateDownload(setupMonitor: DownloadMonitorSetup | undefined): Promise<void> {
   modelAvailability = "downloading";
   const monitor = new EventTarget();
   setupMonitor?.(monitor);
-  if (scenario === "downloading") {
-    monitor.dispatchEvent(Object.assign(new Event("downloadprogress"), { loaded: FROZEN_DOWNLOAD_FRACTION }));
-    await new Promise<never>(() => {});
-  }
   for (let step = 1; step <= DOWNLOAD_PROGRESS_STEPS; step += 1) {
     await wait(settings.downloadDurationMs / DOWNLOAD_PROGRESS_STEPS);
     monitor.dispatchEvent(Object.assign(new Event("downloadprogress"), { loaded: step / DOWNLOAD_PROGRESS_STEPS }));
