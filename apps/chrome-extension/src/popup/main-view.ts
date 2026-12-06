@@ -18,10 +18,3 @@ export function deriveMainView(state: PopupState): MainView {
   }
   return { kind: "active" };
 }
-
-export function countEnabledPlatforms(state: PopupState): { enabled: number; total: number } {
-  return {
-    enabled: state.platforms.filter((platform) => platform.enabled).length,
-    total: state.platforms.length,
-  };
-}

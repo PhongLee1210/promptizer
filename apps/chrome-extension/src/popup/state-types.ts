@@ -1,11 +1,3 @@
-export interface PlatformEntry {
-  id: string;
-  label: string;
-  hostname: string;
-  enabled: boolean;
-  builtin: boolean;
-}
-
 export type SuggestMode = "live" | "onRequest";
 
 export type SuggestCategory = "clarity" | "gap" | "conflict";
@@ -23,12 +15,11 @@ export interface NanoState {
   percent: number;
 }
 
-export const STORAGE_SCHEMA = 4;
+export const STORAGE_SCHEMA = 5;
 
 export interface PopupState {
   schema: number;
   globalEnabled: boolean;
-  platforms: PlatformEntry[];
   suggest: SuggestSettings;
   railCollapsed: Record<string, boolean>;
   nano: NanoState;
@@ -72,6 +63,5 @@ export function defaultPopupState(): PopupState {
     suggest: defaultSuggestSettings(),
     railCollapsed: {},
     nano: defaultNanoState(),
-    platforms: [],
   };
 }

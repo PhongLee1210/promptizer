@@ -579,8 +579,7 @@ body {
   background: var(--pz-color-fill-brand-default);
 }
 
-.pz-setting-row,
-.pz-platform-row {
+.pz-setting-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -593,40 +592,10 @@ body {
   border-bottom: none;
 }
 
-.pz-platform-row {
-  display: grid;
-  grid-template-columns: var(--pz-size-control-medium) minmax(0, 1fr) auto var(--pz-size-control-medium);
-}
-
-.pz-platform-row__host {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pz-platform-row__logo {
-  width: var(--pz-size-control-medium);
-  height: var(--pz-size-control-medium);
-  border-radius: var(--pz-radius-small);
-  background: var(--pz-color-background-base-raised);
-  color: var(--pz-color-text-base-default);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-}
-
 .pz-setting-row__label {
   display: flex;
   flex-direction: column;
   flex: 1;
-}
-
-.pz-platform-row__labels {
-  display: flex;
-  align-items: baseline;
-  gap: var(--pz-space-2);
-  min-width: 0;
 }
 
 .pz-toggle {

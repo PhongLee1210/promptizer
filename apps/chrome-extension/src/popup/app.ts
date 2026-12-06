@@ -1,10 +1,9 @@
 import { el } from "./dom";
 import { liveRegion } from "./components";
 import { renderNavRail } from "./nav-rail";
-import { getActiveTabHostname, loadPopupState, onPopupStateChanged, readCachedState, savePopupState } from "./storage";
+import { loadPopupState, onPopupStateChanged, readCachedState, savePopupState } from "./storage";
 import { defaultPopupState, type PopupState } from "./state-types";
 import { renderMainScreen } from "./screens/main";
-import { renderPlatformsScreen } from "./screens/platforms";
 import { renderSuggestionsScreen } from "./screens/suggestions";
 import { renderNanoSetupScreen } from "./screens/nano-setup";
 import { renderAccountScreen } from "./screens/account";
@@ -14,7 +13,6 @@ import type { Dispatch, PopupScreen } from "./types";
 
 const SCREENS: Record<PopupScreen, (dispatch: Dispatch) => HTMLElement> = {
   main: renderMainScreen,
-  platforms: renderPlatformsScreen,
   suggestions: renderSuggestionsScreen,
   "nano-setup": renderNanoSetupScreen,
   account: renderAccountScreen,
@@ -42,7 +40,6 @@ function focusedNavTarget(): string | undefined {
 
 export async function mountPopup(root: HTMLElement): Promise<void> {
   let state = readCachedState() ?? defaultPopupState();
-  let activeHostname: string | undefined;
   let screen: PopupScreen = "main";
   let nanoTracking = false;
 
@@ -91,9 +88,6 @@ export async function mountPopup(root: HTMLElement): Promise<void> {
     getState() {
       return state;
     },
-    getActiveHostname() {
-      return activeHostname;
-    },
     getScreen() {
       return screen;
     },
@@ -134,7 +128,6 @@ export async function mountPopup(root: HTMLElement): Promise<void> {
   render();
 
   state = await loadPopupState();
-  activeHostname = await getActiveTabHostname();
   render();
 
   await refreshNano();

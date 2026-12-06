@@ -1,25 +1,8 @@
 import { browser } from "wxt/browser";
-import { BUILTIN_PLATFORMS } from "./platforms";
 import { defaultPopupState, STORAGE_SCHEMA, type PopupState } from "./state-types";
 
 const STORAGE_KEY = "popupState";
 const CACHE_KEY = "promptizer.popupState";
-
-function seedPlatforms(state: PopupState): PopupState {
-  if (state.platforms.length > 0) {
-    return state;
-  }
-  return {
-    ...state,
-    platforms: BUILTIN_PLATFORMS.map((platform) => ({
-      id: platform.id,
-      label: platform.label,
-      hostname: platform.hostname,
-      enabled: true,
-      builtin: true,
-    })),
-  };
-}
 
 function migrate(stored: Partial<PopupState> | undefined): PopupState {
   const defaults = defaultPopupState();
@@ -29,7 +12,6 @@ function migrate(stored: Partial<PopupState> | undefined): PopupState {
   return {
     schema: STORAGE_SCHEMA,
     globalEnabled: stored.globalEnabled ?? defaults.globalEnabled,
-    platforms: stored.platforms ?? defaults.platforms,
     suggest: {
       mode: stored.suggest?.mode ?? defaults.suggest.mode,
       underlines: stored.suggest?.underlines ?? defaults.suggest.underlines,
@@ -60,8 +42,8 @@ function writeCachedState(state: PopupState): void {
 export async function loadPopupState(): Promise<PopupState> {
   const stored = await browser.storage.local.get(STORAGE_KEY);
   const existing = stored[STORAGE_KEY] as Partial<PopupState> | undefined;
-  const state = seedPlatforms(migrate(existing));
-  if (existing?.schema !== STORAGE_SCHEMA || existing.platforms?.length === 0) {
+  const state = migrate(existing);
+  if (existing?.schema !== STORAGE_SCHEMA) {
     await savePopupState(state);
   } else {
     writeCachedState(state);
@@ -86,16 +68,4 @@ export function onPopupStateChanged(callback: (state: PopupState) => void): () =
   };
   browser.storage.onChanged.addListener(listener);
   return () => browser.storage.onChanged.removeListener(listener);
-}
-
-export async function getActiveTabHostname(): Promise<string | undefined> {
-  try {
-    const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-    if (tab?.url === undefined) {
-      return undefined;
-    }
-    return new URL(tab.url).hostname;
-  } catch {
-    return undefined;
-  }
 }

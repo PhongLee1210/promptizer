@@ -1,10 +1,9 @@
 import type { PopupState } from "./state-types";
 
-export type PopupScreen = "main" | "platforms" | "suggestions" | "nano-setup" | "account";
+export type PopupScreen = "main" | "suggestions" | "nano-setup" | "account";
 
 export interface Dispatch {
   getState(): PopupState;
-  getActiveHostname(): string | undefined;
   getScreen(): PopupScreen;
   updateState(mutator: (state: PopupState) => PopupState): Promise<void>;
   announce(message: string): void;

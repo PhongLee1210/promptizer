@@ -147,7 +147,7 @@ All interactive components require default, hover, focus-visible, active and dis
 
 Target width 340px; preferred range 320–360px; clamp to available viewport with at least 8px margin. Allow vertical scrolling inside the content region when needed. Flip above/below and reposition on scroll, resize and editor movement.
 
-Layout order: brand/header and close → state or result label → prompt content → truthful provider/status metadata → actions. Use a neutral result surface, secondary Copy and primary Apply. Provide Cancel during cancellable processing and Undo after applying where supported. Long prompts must remain readable and copyable. Escape closes the current interaction layer; outside click dismisses where appropriate. Restore focus predictably without swallowing host shortcuts.
+Layout order: brand/header and close → state or result label → prompt content → truthful on-device model status metadata → actions. Use a neutral result surface, secondary Copy and primary Apply. Provide Cancel during cancellable processing and Undo after applying where supported. Long prompts must remain readable and copyable. Escape closes the current interaction layer; outside click dismisses where appropriate. Restore focus predictably without swallowing host shortcuts.
 
 ### 5.3 Browser extension popup
 
@@ -155,15 +155,15 @@ Target 340px width (320–380px preferred). Keep common settings above the fold 
 
 1. Header: original logo, product name and settings affordance if useful.
 2. Extension enable/disable control and actual status.
-3. Provider selection: Gemini Nano/on-device and Groq/cloud only if supported by the current implementation; show capability and availability honestly.
+3. Gemini Nano on-device status: show availability and download progress honestly. There is no provider selection; Gemini Nano is the only model.
 4. Appearance: System, Light, Dark.
 5. Dashboard access and advanced settings entry.
 
-Use aligned full-width rows, section separators and a single consistent control height. Do not duplicate dashboard configuration. Clearly disclose cloud processing before sending prompts externally; never imply local processing when using a cloud provider.
+Use aligned full-width rows, section separators and a single consistent control height. Do not duplicate dashboard configuration.
 
 ### 5.4 Web dashboard
 
-Use flat, structured layouts with a desktop sidebar (approximately 200–240px), a content max-width of 1200px, responsive stacking and 16–24px gutters. Suggested navigation: Overview, History, Saved prompts, AI providers, Settings. Include only features actually supported; these are proposed information architecture, not a requirement to implement new product functionality. At narrow widths collapse navigation accessibly and avoid horizontal scrolling. Prefer lists and tables over individual cards for repeated records. Show actual data only, with clear empty and error states.
+Use flat, structured layouts with a desktop sidebar (approximately 200–240px), a content max-width of 1200px, responsive stacking and 16–24px gutters. Suggested navigation: Overview, History, Saved prompts, Settings. Include only features actually supported; these are proposed information architecture, not a requirement to implement new product functionality. At narrow widths collapse navigation accessibly and avoid horizontal scrolling. Prefer lists and tables over individual cards for repeated records. Show actual data only, with clear empty and error states.
 
 ## 6. Interaction state contract
 

@@ -16,6 +16,11 @@ curated, human-written history.
 - The MVP loop's decision records (`docs/superpowers/decisions/`) and status ledger, landed from the loop's state branch.
 - Paste-ready Chrome Web Store permission declarations for the account features, in the release checklist.
 
+### Removed
+
+- The popup's Platforms screen, its per-site toggles and the stored `platforms` list. Gemini Nano is the
+  only model, with no provider or site selection; stored popup state migrates to schema 5.
+
 ### Fixed
 
 - README and release notes documented a `Ctrl`/`Cmd`+`Shift`+`Y` shortcut and an 8-character minimum,

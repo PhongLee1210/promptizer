@@ -113,12 +113,11 @@ own entry with its own title, so you can always return to an earlier version.
 
 ## Journey 4 — turning it off
 
-Three scopes, one of which works today:
+One scope:
 
 - **Turn off everywhere** — the ⏻ item at the top of the rail. Writes `globalEnabled: false`, hides
   the chip on every tab immediately (storage changes are watched live in all content scripts), and
   flips the popup to its paused state.
-- **Per site** — the popup's Platforms screen. Persisted, **not yet enforced** by the content script.
 - **Per field** — not offered. The chip simply never appears on non-prose fields (below).
 
 Re-enable from the popup's home screen.
@@ -215,16 +214,13 @@ and CI builds leave it off, and a disabled build contains none of its code.
 | Screen           | What it does                                                                        |
 | ---------------- | ----------------------------------------------------------------------------------- |
 | **Home**         | Big on/off power button, current model and status, link into whatever needs attention.|
-| **Platforms**    | Built-in sites (Claude, ChatGPT, Gemini, Perplexity, Copilot, DeepSeek) plus "add the current site". Toggles persist but are not yet enforced. |
-| **Models & keys**| Primary and backup model slots, reorderable. Persisted, not yet used at runtime.     |
-| **Providers & keys** | Gemini Nano (always connected, no key) plus Anthropic, OpenRouter and OpenAI key fields. Only the last 4 characters are ever stored. |
 | **Suggestions**  | Mode, categories (clarity / gap / conflict), underlines. Persisted, no consumer yet. |
 | **Setup guide**  | The six-step Gemini Nano walkthrough plus **Check again** and **Download model**.    |
 | **Account**      | Optional sign-in, library sync status with **Refresh**, sign-out. Nothing is visible or active until you sign in. |
 
-Home derives one of nine states from the stored state and the active tab's hostname — active, paused,
-site-off, unsupported site, running on a backup, primary unavailable, Nano downloading, Nano needs
-setup, everything failing — so the popup always explains *why* the chip is or is not working.
+Home derives one of four states from the stored state — active, paused, Nano downloading, Nano needs
+setup — so the popup always explains *why* the chip is or is not working. Gemini Nano is the only
+model; there is no provider choice and no per-site switch.
 
 ## Privacy
 
@@ -241,16 +237,11 @@ setup, everything failing — so the popup always explains *why* the chip is or 
 - Sensitive fields are never read — see the skip list above.
 - Nothing is ever submitted for you. Every result is an editable preview behind an explicit
   **Replace**.
-- API keys typed into the Providers screen are not persisted; only `keyLast4` is kept for display.
 
 ## Not wired yet
 
 These ship as UI with persisted state and no runtime effect. Treat them as in-progress, not broken:
 
-1. **Cloud providers** — every action routes to Gemini Nano. Key checking is a stub that
-   accepts any key of 8 or more characters without contacting the provider.
-2. **Model order and backups** — editable and persisted; there is no fallback chain.
-3. **Platform toggles** — the content script reads only `globalEnabled`.
-4. **Suggestion settings** — no consumer outside the popup.
-5. **`Ctrl`/`Cmd`+`Shift`+`Y`** — the `refine-prompt` command is declared in the manifest but has no
+1. **Suggestion settings** — no consumer outside the popup.
+2. **`Ctrl`/`Cmd`+`Shift`+`Y`** — the `refine-prompt` command is declared in the manifest but has no
    listener, because there is no background entrypoint. Use the chip.

@@ -160,16 +160,13 @@ Signed in, the shape stays deliberately narrow:
 The popup and the content script share exactly one piece of state: **the global on/off switch**.
 Turning Promptizer off from the chip updates the popup, and vice versa, live, in every open tab.
 
-Everything else in the popup — site list, model slots, provider keys, suggestion settings — is stored
+Everything else in the popup — suggestion settings — is stored
 but not yet read at runtime. It is finished UI over an unfinished path. Specifically:
 
 | Surface                    | Status                                                            |
 | -------------------------- | ----------------------------------------------------------------- |
 | Global on/off              | Working, both directions.                                         |
 | Gemini Nano setup guide    | Working, including the on-demand download.                        |
-| Cloud providers and keys   | UI only — every action goes to Gemini Nano. Key checking is a stub. API keys are not stored. |
-| Model order and backups    | UI only — there is no fallback chain yet.                         |
-| Per-site toggles           | UI only — the chip appears on every site regardless.              |
 | Suggestion settings        | UI only — nothing reads them.                                     |
 | Keyboard shortcut          | Declared in the manifest but has no handler. Use the chip.        |
 
