@@ -27,7 +27,8 @@ new requirements.
 
 ### Rail layout
 
-The rail shows six or seven items, bottom-up, and adapts to the field it is anchored to:
+The rail shows up to seven items, bottom-up, and adapts to the field it is anchored to. Items hidden
+on the popup's Features screen are left out:
 
 ```
   ┌────┐
@@ -214,7 +215,7 @@ and CI builds leave it off, and a disabled build contains none of its code.
 | Screen           | What it does                                                                        |
 | ---------------- | ----------------------------------------------------------------------------------- |
 | **Home**         | Big on/off power button, current model and status, link into whatever needs attention.|
-| **Suggestions**  | Mode, categories (clarity / gap / conflict), underlines. Persisted, no consumer yet. |
+| **Features**     | Show or hide Fix grammar, Shorten, Translate and Change tone in the chip menu. Refine is always on. |
 | **Setup guide**  | The six-step Gemini Nano walkthrough plus **Check again** and **Download model**.    |
 | **Account**      | Optional sign-in, library sync status with **Refresh**, sign-out. Nothing is visible or active until you sign in. |
 
@@ -242,6 +243,5 @@ model; there is no provider choice and no per-site switch.
 
 These ship as UI with persisted state and no runtime effect. Treat them as in-progress, not broken:
 
-1. **Suggestion settings** — no consumer outside the popup.
-2. **`Ctrl`/`Cmd`+`Shift`+`Y`** — the `refine-prompt` command is declared in the manifest but has no
+1. **`Ctrl`/`Cmd`+`Shift`+`Y`** — the `refine-prompt` command is declared in the manifest but has no
    listener, because there is no background entrypoint. Use the chip.

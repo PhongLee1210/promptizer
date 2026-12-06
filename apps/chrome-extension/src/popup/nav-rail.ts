@@ -15,7 +15,7 @@ interface ScreenDestination {
 }
 
 const SETTINGS_DESTINATIONS: ScreenDestination[] = [
-  { screen: "suggestions", iconName: "sliders", label: "Suggestions" },
+  { screen: "suggestions", iconName: "sliders", label: "Features" },
   { screen: "account", iconName: "friendly", label: "Account" },
 ];
 

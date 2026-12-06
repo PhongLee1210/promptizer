@@ -12,11 +12,7 @@ function migrate(stored: Partial<PopupState> | undefined): PopupState {
   return {
     schema: STORAGE_SCHEMA,
     globalEnabled: stored.globalEnabled ?? defaults.globalEnabled,
-    suggest: {
-      mode: stored.suggest?.mode ?? defaults.suggest.mode,
-      underlines: stored.suggest?.underlines ?? defaults.suggest.underlines,
-      categories: { ...defaults.suggest.categories, ...stored.suggest?.categories },
-    },
+    features: { ...defaults.features, ...stored.features },
     railCollapsed: stored.railCollapsed ?? defaults.railCollapsed,
     nano: { ...defaults.nano, ...stored.nano },
   };

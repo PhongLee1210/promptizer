@@ -21,7 +21,13 @@ import {
   type ChipView,
 } from "./chip-state";
 import { getEditorText, isContentEditableElement, resolveEditableTarget } from "./editor-detector";
-import { disableGlobally, isGloballyEnabled, onGlobalEnabledChanged } from "./global-enabled";
+import {
+  disableGlobally,
+  isGloballyEnabled,
+  onChipFeaturesChanged,
+  onGlobalEnabledChanged,
+  readChipFeatures,
+} from "./global-enabled";
 import { evictWarmSessions, prepareNano, prewarmNano, type NanoAvailability } from "./nano";
 import { describeWriteFailure, OFFLINE_SAVE_MESSAGE, presentResult } from "./present-result";
 import { PromptPicker } from "./prompt-picker";
@@ -33,11 +39,12 @@ import type { ActionId, ActionSource, RefineResult } from "./action-types";
 import { writeEditorText } from "./write-editor";
 import type { PromptDeleteResponse, PromptEdit, PromptWriteResponse } from "../prompts/save-prompt-message.ts";
 import type { Prompt } from "@promptizer/shared";
+import { CHIP_FEATURES, defaultChipFeatures, type ChipFeatures } from "../popup/state-types";
 
 const FOCUS_OUT_GRACE_MS = 120;
 const UNSYNCED_FETCHED_AT = 0;
 const COPY_FLASH_MS = 1200;
-const RAIL_BASE_ITEM_COUNT = 6;
+const ALWAYS_SHOWN_RAIL_ITEM_COUNT = 2;
 const MY_PROMPTS_URL = `${API_ORIGIN}/prompts`;
 
 export interface ChipControllerOptions {
@@ -52,8 +59,13 @@ interface AppliedDraft {
   originalText: string;
 }
 
-function railItemCount(hasHistory: boolean, signedIn: boolean): number {
-  return RAIL_BASE_ITEM_COUNT + Number(hasHistory) + Number(signedIn) * 2;
+function railItemCount(features: ChipFeatures, hasHistory: boolean, signedIn: boolean): number {
+  const shownFeatureCount = CHIP_FEATURES.filter((feature) => features[feature]).length;
+  return ALWAYS_SHOWN_RAIL_ITEM_COUNT + shownFeatureCount + Number(hasHistory) + Number(signedIn) * 2;
+}
+
+function sameChipFeatures(left: ChipFeatures, right: ChipFeatures): boolean {
+  return CHIP_FEATURES.every((feature) => left[feature] === right[feature]);
 }
 
 export function startChipController(options: ChipControllerOptions = {}): () => void {
@@ -65,6 +77,7 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
   let state: ChipState = initialChipState;
   let context: "chat" | "editor" = "chat";
   let globallyEnabled = true;
+  let chipFeatures = defaultChipFeatures();
   let signedIn = false;
   let signedInChangeCount = 0;
   let focusedEditor: HTMLElement | null = null;
@@ -164,7 +177,14 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     chip.setLoading(state.view.kind === "loading" || state.view.kind === "preparing");
     chip.setProgress(state.view.kind === "preparing" ? state.view.percent : null);
     chip.setUndoVisible(state.replaced);
-    rail.render(state.view, context, state.results.length > 0, signedIn, navigator.onLine);
+    rail.render({
+      view: state.view,
+      context,
+      features: chipFeatures,
+      hasHistory: state.results.length > 0,
+      signedIn,
+      online: navigator.onLine,
+    });
     resultWindow.render(state);
     picker.render(state.view.kind === "picker");
     updatePosition();
@@ -179,7 +199,7 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     if (state.view.kind === "rail") {
       chip.applyPanelPlacement(
         rail.node(),
-        placeRail(chip.anchorRect(), railItemCount(state.results.length > 0, signedIn), viewport),
+        placeRail(chip.anchorRect(), railItemCount(chipFeatures, state.results.length > 0, signedIn), viewport),
       );
     } else if (state.view.kind === "picker") {
       chip.applyPanelPlacement(picker.node(), placePicker(chip.anchorRect(), viewport));
@@ -362,6 +382,14 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
       dispatch({ type: "dismissed" });
       return;
     }
+    render();
+  }
+
+  function setChipFeatures(nextFeatures: ChipFeatures): void {
+    if (sameChipFeatures(chipFeatures, nextFeatures)) {
+      return;
+    }
+    chipFeatures = nextFeatures;
     render();
   }
 
@@ -607,6 +635,8 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
 
   const unsubscribeGlobalEnabled = onGlobalEnabledChanged(setGloballyEnabled);
   void isGloballyEnabled().then(setGloballyEnabled);
+  const unsubscribeChipFeatures = onChipFeaturesChanged(setChipFeatures);
+  void readChipFeatures().then(setChipFeatures);
   const unsubscribeStoredSession = onStoredSessionChanged(countSignedInChange);
   void hasStoredSession().then(setSignedIn);
 
@@ -619,6 +649,7 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     }
     clearUndoWindow();
     unsubscribeGlobalEnabled();
+    unsubscribeChipFeatures();
     unsubscribeStoredSession();
     document.removeEventListener("focusin", handleFocusIn, true);
     document.removeEventListener("focusout", handleFocusOut, true);

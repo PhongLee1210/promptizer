@@ -1,12 +1,8 @@
-export type SuggestMode = "live" | "onRequest";
+export const CHIP_FEATURES = ["grammar", "shorten", "translate", "tone"] as const;
 
-export type SuggestCategory = "clarity" | "gap" | "conflict";
+export type ChipFeature = (typeof CHIP_FEATURES)[number];
 
-export interface SuggestSettings {
-  mode: SuggestMode;
-  categories: Record<SuggestCategory, boolean>;
-  underlines: boolean;
-}
+export type ChipFeatures = Record<ChipFeature, boolean>;
 
 export type NanoSetupStatus = "unknown" | "ready" | "needs-download" | "downloading" | "unsupported";
 
@@ -15,12 +11,12 @@ export interface NanoState {
   percent: number;
 }
 
-export const STORAGE_SCHEMA = 5;
+export const STORAGE_SCHEMA = 6;
 
 export interface PopupState {
   schema: number;
   globalEnabled: boolean;
-  suggest: SuggestSettings;
+  features: ChipFeatures;
   railCollapsed: Record<string, boolean>;
   nano: NanoState;
 }
@@ -44,23 +40,15 @@ export function nanoStatusLabel(nano: NanoState): string {
   }
 }
 
-export function defaultSuggestSettings(): SuggestSettings {
-  return {
-    mode: "live",
-    categories: { clarity: true, gap: true, conflict: true },
-    underlines: true,
-  };
-}
-
-export function allCategoriesOff(settings: SuggestSettings): boolean {
-  return !settings.categories.clarity && !settings.categories.gap && !settings.categories.conflict;
+export function defaultChipFeatures(): ChipFeatures {
+  return { grammar: true, shorten: true, translate: true, tone: true };
 }
 
 export function defaultPopupState(): PopupState {
   return {
     schema: STORAGE_SCHEMA,
     globalEnabled: true,
-    suggest: defaultSuggestSettings(),
+    features: defaultChipFeatures(),
     railCollapsed: {},
     nano: defaultNanoState(),
   };

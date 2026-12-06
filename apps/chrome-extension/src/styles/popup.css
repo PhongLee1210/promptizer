@@ -5,6 +5,21 @@ body {
 }
 
 #app {
+  --pz-surface-raised: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--pz-color-background-base-raised), white 4%) 0%,
+    var(--pz-color-background-base-raised) 55%,
+    color-mix(in srgb, var(--pz-color-background-base-raised), black 6%) 100%
+  );
+  --pz-elevation-raised:
+    inset 0 1px 0 rgb(255 255 255 / 0.07), inset 0 -1px 0 rgb(0 0 0 / 0.35), 0 1px 2px rgb(0 0 0 / 0.35),
+    0 10px 24px -12px rgb(0 0 0 / 0.7);
+  --pz-surface-icon-tile: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--pz-color-background-brand-subdued), white 8%),
+    var(--pz-color-background-brand-subdued)
+  );
+  --pz-elevation-icon-tile: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 2px 6px -2px rgb(0 0 0 / 0.6);
   position: relative;
   height: 100%;
   overflow: hidden;
@@ -234,17 +249,8 @@ body {
   padding: var(--pz-space-2) var(--pz-space-2-and-half) var(--pz-space-2) var(--pz-space-2);
   border: 1px solid var(--pz-color-border-base-subdued);
   border-radius: var(--pz-radius-large);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--pz-color-background-base-raised), white 4%) 0%,
-    var(--pz-color-background-base-raised) 55%,
-    color-mix(in srgb, var(--pz-color-background-base-raised), black 6%) 100%
-  );
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.07),
-    inset 0 -1px 0 rgb(0 0 0 / 0.35),
-    0 1px 2px rgb(0 0 0 / 0.35),
-    0 10px 24px -12px rgb(0 0 0 / 0.7);
+  background: var(--pz-surface-raised);
+  box-shadow: var(--pz-elevation-raised);
   color: var(--pz-color-text-base-default);
 }
 
@@ -255,14 +261,8 @@ body {
   width: 38px;
   height: 38px;
   border-radius: var(--pz-radius-3);
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--pz-color-background-brand-subdued), white 8%),
-    var(--pz-color-background-brand-subdued)
-  );
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.1),
-    0 2px 6px -2px rgb(0 0 0 / 0.6);
+  background: var(--pz-surface-icon-tile);
+  box-shadow: var(--pz-elevation-icon-tile);
   color: var(--pz-color-text-brand-default);
 }
 
@@ -577,6 +577,76 @@ body {
 .pz-progress-fill {
   height: 100%;
   background: var(--pz-color-fill-brand-default);
+}
+
+.pz-screen--features .pz-screen__body {
+  gap: var(--pz-space-3);
+}
+
+.pz-feature-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--pz-color-border-base-subdued);
+  border-radius: var(--pz-radius-large);
+  background: var(--pz-surface-raised);
+  box-shadow: var(--pz-elevation-raised);
+}
+
+.pz-feature-row {
+  display: flex;
+  align-items: center;
+  gap: var(--pz-space-3);
+  min-height: 56px;
+  padding: var(--pz-space-2) var(--pz-space-1) var(--pz-space-2) var(--pz-space-2-and-half);
+}
+
+.pz-feature-row + .pz-feature-row {
+  border-top: 1px solid var(--pz-color-border-base-subdued);
+}
+
+.pz-feature-row__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--pz-radius-2-and-half);
+  background: var(--pz-surface-icon-tile);
+  box-shadow: var(--pz-elevation-icon-tile);
+  color: var(--pz-color-text-brand-default);
+}
+
+.pz-feature-row__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: var(--pz-space-half);
+}
+
+.pz-feature-row__label {
+  color: var(--pz-color-text-base-default);
+  font-size: var(--pz-text-size-small);
+  line-height: var(--pz-line-height-text-small);
+  font-weight: var(--pz-font-weight-medium);
+}
+
+.pz-feature-row__sublabel {
+  color: var(--pz-color-text-base-muted);
+  font-size: var(--pz-text-size-xsmall);
+  line-height: var(--pz-line-height-text-xsmall);
+}
+
+.pz-feature-row__always-on {
+  flex: none;
+  padding: var(--pz-space-half) var(--pz-space-2);
+  margin-right: var(--pz-space-2);
+  border-radius: var(--pz-radius-full);
+  background: var(--pz-color-background-brand-subdued);
+  color: var(--pz-color-text-brand-default);
+  font-size: var(--pz-text-size-xxsmall);
+  line-height: var(--pz-line-height-text-xxsmall);
+  font-weight: var(--pz-font-weight-semibold);
 }
 
 .pz-setting-row {

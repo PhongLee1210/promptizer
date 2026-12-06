@@ -2,6 +2,16 @@ import { icon, type IconName } from "../utils/icons";
 import { ACTION_COPY, OFFLINE_SAVE_MESSAGE } from "./present-result";
 import type { ActionId, RailGroupId } from "./action-types";
 import type { ChipView } from "./chip-state";
+import type { ChipFeatures } from "../popup/state-types";
+
+export interface RailRenderOptions {
+  view: ChipView;
+  context: "chat" | "editor";
+  features: ChipFeatures;
+  hasHistory: boolean;
+  signedIn: boolean;
+  online: boolean;
+}
 
 export interface RailCallbacks {
   onSelectLeaf: (action: ActionId) => void;
@@ -205,7 +215,7 @@ export class ActionRail {
     return this.element;
   }
 
-  render(view: ChipView, context: "chat" | "editor", hasHistory: boolean, signedIn: boolean, online: boolean): void {
+  render({ view, context, features, hasHistory, signedIn, online }: RailRenderOptions): void {
     const open = view.kind === "rail";
     this.element.dataset.open = String(open);
     this.element.replaceChildren();
@@ -216,10 +226,18 @@ export class ActionRail {
 
     const leaf = context === "editor" ? "improve" : "refine";
     this.appendLeaf(leaf);
-    this.appendLeaf("grammar");
-    this.appendLeaf("shorten");
-    this.appendGroup("translate", openGroup === "translate");
-    this.appendGroup("tone", openGroup === "tone");
+    if (features.grammar) {
+      this.appendLeaf("grammar");
+    }
+    if (features.shorten) {
+      this.appendLeaf("shorten");
+    }
+    if (features.translate) {
+      this.appendGroup("translate", openGroup === "translate");
+    }
+    if (features.tone) {
+      this.appendGroup("tone", openGroup === "tone");
+    }
     if (signedIn) {
       this.appendSavePrompt(online);
       this.appendMyPrompts();

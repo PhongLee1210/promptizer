@@ -157,17 +157,16 @@ Signed in, the shape stays deliberately narrow:
 
 ## Settings and what they actually control
 
-The popup and the content script share exactly one piece of state: **the global on/off switch**.
-Turning Promptizer off from the chip updates the popup, and vice versa, live, in every open tab.
-
-Everything else in the popup — suggestion settings — is stored
-but not yet read at runtime. It is finished UI over an unfinished path. Specifically:
+The popup and the content script share two pieces of state: **the global on/off switch** and **the
+Features switches**. Turning Promptizer off from the chip updates the popup, and vice versa, live, in
+every open tab. Hiding a feature on the Features screen removes it from the chip menu in every open
+tab. Specifically:
 
 | Surface                    | Status                                                            |
 | -------------------------- | ----------------------------------------------------------------- |
 | Global on/off              | Working, both directions.                                         |
 | Gemini Nano setup guide    | Working, including the on-demand download.                        |
-| Suggestion settings        | UI only — nothing reads them.                                     |
+| Features switches          | Working: hidden features leave the chip menu. Refine is always on. |
 | Keyboard shortcut          | Declared in the manifest but has no handler. Use the chip.        |
 
 The popup paints from a warm local cache before its stored state resolves, so it never flashes empty.
