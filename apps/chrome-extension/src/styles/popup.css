@@ -518,7 +518,7 @@ body {
   gap: var(--pz-space-3);
   min-height: 52px;
   padding: var(--pz-space-2) var(--pz-space-3) var(--pz-space-2) var(--pz-space-3-and-half);
-  border-radius: inherit;
+  border-radius: calc(var(--pz-radius-large) - 1px);
   list-style: none;
   cursor: pointer;
 }
