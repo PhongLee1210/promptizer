@@ -123,6 +123,8 @@ body {
   gap: var(--pz-space-3);
   flex: 1;
   overflow-y: auto;
+  scrollbar-gutter: stable both-edges;
+  scrollbar-width: thin;
   padding: var(--pz-space-4);
 }
 
