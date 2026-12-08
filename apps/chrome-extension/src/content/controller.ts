@@ -647,13 +647,18 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     if (!pendingRemoved && !focusedRemoved) {
       return;
     }
+    if (pendingRemoved) {
+      clearPendingWork();
+    }
     if (focusedRemoved) {
       const editor = focusedEditor as HTMLElement;
       focusedEditor = null;
       stopObserving(editor);
-    }
-    if (pendingRemoved) {
-      clearPendingWork();
+      const replacement = resolveEditableTarget(document.activeElement);
+      if (replacement !== null && document.contains(replacement)) {
+        activateEditor(replacement);
+        return;
+      }
     }
     if (pendingEditor === null) {
       dispatch({ type: "editor-left" });
