@@ -36,11 +36,12 @@ const SETTLE_TICK_MS = 500;
 
 const CARD_TOP = 72;
 const CARD_RIGHT = 16;
-const CARD_WIDTH = 372;
-const CARD_MAX_HEIGHT = 196;
+const CARD_WIDTH = 352;
+const CARD_MAX_HEIGHT = 116;
+const ART_SIZE = 96;
 const POINTER_MARGIN = 24;
 const CARD_Z_INDEX = 2147483646;
-const CARD_EXIT_MS = 160;
+const CARD_EXIT_MS = 150;
 
 const SITE_INTRO_ENTRIES: readonly SiteIntroEntry[] = [
   { provider: { name: "ChatGPT", logo: "logo-chatgpt" }, matches: ["chatgpt.com", "chat.openai.com"] },
@@ -145,174 +146,287 @@ const SITE_INTRO_STYLE = `
     box-sizing: border-box;
   }
   .pz-intro {
+    --pz-intro-ease: cubic-bezier(0.23, 1, 0.32, 1);
+    --pz-intro-cta-fill: #2f6bea;
+    --pz-intro-cta-content: #ffffff;
+    --pz-intro-cta-surface: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--pz-intro-cta-fill), white 14%) 0%,
+      var(--pz-intro-cta-fill) 55%,
+      color-mix(in srgb, var(--pz-intro-cta-fill), black 12%) 100%
+    );
+    --pz-intro-cta-elevation:
+      inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(0 0 0 / 0.3), 0 1px 2px rgb(0 0 0 / 0.35),
+      0 6px 14px -6px rgb(47 107 234 / 0.7);
+    --pz-intro-cta-pressed: inset 0 2px 4px rgb(0 0 0 / 0.35), 0 1px 1px rgb(0 0 0 / 0.3);
     position: relative;
     width: ${CARD_WIDTH}px;
     display: flex;
-    gap: 14px;
-    padding: 8px 12px 8px 8px;
+    gap: 12px;
+    padding: 8px 10px 8px 8px;
     border-radius: 12px;
     border: 1px solid var(--pz-color-border-base-floating);
     background: var(--pz-color-background-base-floating);
     box-shadow: var(--pz-elevation-base-medium);
     color: var(--pz-color-text-base-default);
     font-family: var(--pz-font-family-sans-default);
-    animation: pz-intro-enter 420ms var(--pz-ease-out);
+    -webkit-font-smoothing: antialiased;
+    transform-origin: top right;
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 200ms var(--pz-intro-ease),
+      transform 240ms var(--pz-intro-ease);
+  }
+  @starting-style {
+    .pz-intro {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+    }
   }
   .pz-intro[data-exit="true"] {
-    animation: pz-intro-exit ${CARD_EXIT_MS}ms var(--pz-ease-in) forwards;
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+    pointer-events: none;
+    transition-duration: ${CARD_EXIT_MS}ms;
   }
   .pz-intro__art {
     position: relative;
     flex: none;
-    align-self: center;
-    width: 112px;
-    height: 112px;
-    border-radius: 9px;
+    align-self: stretch;
+    width: ${ART_SIZE}px;
+    min-height: ${ART_SIZE}px;
+    border-radius: 8px;
     overflow: hidden;
     background:
-      radial-gradient(120% 90% at 100% 100%, var(--pz-alpha-brand-16), transparent 70%),
+      radial-gradient(110% 80% at 100% 100%, var(--pz-alpha-brand-16), transparent 70%),
       var(--pz-color-background-base-inset);
-    border: 1px solid var(--pz-color-border-base-subdued);
   }
   .pz-intro__bubble {
     position: absolute;
-    left: 10px;
-    right: 10px;
+    left: 11px;
+    right: 11px;
+    height: 28px;
     display: flex;
     flex-direction: column;
+    justify-content: center;
     gap: 4px;
-    padding: 7px 8px;
-    border-radius: 7px;
+    padding: 0 8px;
+    border-radius: 6px;
+    transition:
+      opacity 260ms var(--pz-intro-ease),
+      transform 260ms var(--pz-intro-ease);
   }
   .pz-intro__bubble--before {
-    top: 10px;
+    top: 12px;
     background: var(--pz-color-background-base-raised);
-    animation: pz-intro-fade 2.4s 600ms var(--pz-ease-std) both;
+    opacity: 0.55;
+    transition-delay: 220ms;
   }
   .pz-intro__bubble--after {
-    bottom: 10px;
+    bottom: 12px;
     background: var(--pz-color-background-brand-subdued);
-    border: 1px solid var(--pz-color-border-brand-default);
-    animation: pz-intro-rise 520ms 900ms var(--pz-ease-out) both;
+    box-shadow: inset 0 0 0 1px var(--pz-color-border-brand-default);
+    transition-delay: 160ms;
+  }
+  @starting-style {
+    .pz-intro__bubble--before {
+      opacity: 1;
+    }
+    .pz-intro__bubble--after {
+      opacity: 0;
+      transform: translateY(4px);
+    }
   }
   .pz-intro__line {
-    height: 4px;
+    display: block;
+    height: 3px;
     border-radius: 2px;
     background: var(--pz-color-fill-skeleton-default);
   }
-  .pz-intro__bubble--before .pz-intro__line:nth-child(1) { width: 92%; transform: rotate(-2deg); }
-  .pz-intro__bubble--before .pz-intro__line:nth-child(2) { width: 58%; margin-left: 18%; transform: rotate(3deg); }
-  .pz-intro__bubble--before .pz-intro__line:nth-child(3) { width: 76%; transform: rotate(-1deg); }
+  .pz-intro__bubble--before .pz-intro__line:nth-child(1) {
+    width: 88%;
+    transform: rotate(-3deg);
+  }
+  .pz-intro__bubble--before .pz-intro__line:nth-child(2) {
+    width: 54%;
+    margin-left: 22%;
+    transform: rotate(4deg);
+  }
   .pz-intro__bubble--after .pz-intro__line {
     background: var(--pz-color-fill-brand-default);
-    opacity: 0.85;
   }
-  .pz-intro__bubble--after .pz-intro__line:nth-child(1) { width: 100%; }
-  .pz-intro__bubble--after .pz-intro__line:nth-child(2) { width: 100%; }
-  .pz-intro__bubble--after .pz-intro__line:nth-child(3) { width: 64%; }
+  .pz-intro__bubble--after .pz-intro__line:nth-child(1) {
+    width: 100%;
+  }
+  .pz-intro__bubble--after .pz-intro__line:nth-child(2) {
+    width: 62%;
+  }
   .pz-intro__spark {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 22px;
-    height: 22px;
-    margin: -11px 0 0 -11px;
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--pz-color-fill-brand-default);
-    color: var(--pz-color-button-primary-content-default);
+    background: var(--pz-intro-cta-fill);
+    color: var(--pz-intro-cta-content);
     box-shadow: 0 0 0 3px var(--pz-color-background-base-inset);
-    animation: pz-intro-pop 360ms 700ms var(--pz-ease-out) both;
-    z-index: 1;
+    transition:
+      opacity 200ms var(--pz-intro-ease) 100ms,
+      transform 240ms var(--pz-intro-ease) 100ms;
+  }
+  @starting-style {
+    .pz-intro__spark {
+      opacity: 0;
+      transform: scale(0.6);
+    }
   }
   .pz-intro__spark svg {
-    width: 12px;
-    height: 12px;
+    width: 10px;
+    height: 10px;
+  }
+  .pz-intro__provider {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--pz-color-background-base-floating);
+    color: var(--pz-color-text-base-default);
+    box-shadow: 0 0 0 2px var(--pz-color-background-base-inset);
+  }
+  .pz-intro__provider svg {
+    width: 10px;
+    height: 10px;
   }
   .pz-intro__body {
     display: flex;
     flex: 1;
     min-width: 0;
     flex-direction: column;
-    padding: 6px 0 2px;
+    padding: 2px 0 0;
+  }
+  .pz-intro__body > * {
+    transition:
+      opacity 200ms var(--pz-intro-ease),
+      transform 240ms var(--pz-intro-ease);
+  }
+  .pz-intro__body > :nth-child(2) {
+    transition-delay: 40ms;
+  }
+  .pz-intro__body > :nth-child(3) {
+    transition-delay: 80ms;
+  }
+  .pz-intro__body > :nth-child(4) {
+    transition-delay: 120ms;
+  }
+  @starting-style {
+    .pz-intro__body > * {
+      opacity: 0;
+      transform: translateY(3px);
+    }
   }
   .pz-intro__eyebrow {
     display: flex;
     align-items: center;
-    gap: 6px;
-    font-size: var(--pz-text-size-xsmall);
+    gap: 5px;
+    font-size: 11.5px;
     line-height: 1;
     color: var(--pz-color-text-base-subdued);
   }
   .pz-intro__eyebrow img {
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
     border-radius: 50%;
   }
-  .pz-intro__eyebrow svg {
-    width: 12px;
-    height: 12px;
-    color: var(--pz-color-text-base-muted);
-  }
-  .pz-intro__dot {
-    color: var(--pz-color-text-base-muted);
-  }
   .pz-intro__title {
-    margin: 8px 0 0;
-    padding-right: 20px;
-    font-size: var(--pz-text-size-medium);
-    line-height: 1.35;
+    margin: 5px 0 0;
+    padding-right: 22px;
+    font-size: 13px;
+    line-height: 17px;
     font-weight: var(--pz-font-weight-semibold);
     letter-spacing: -0.01em;
   }
   .pz-intro__description {
-    margin: 4px 0 0;
-    font-size: var(--pz-text-size-small);
-    line-height: 1.45;
+    margin: 1px 0 0;
+    font-size: 12px;
+    line-height: 16px;
     color: var(--pz-color-text-base-subdued);
   }
   .pz-intro__actions {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
     margin-top: auto;
-    padding-top: 10px;
+    padding-top: 6px;
   }
   button.pz-intro__button {
     all: unset;
     box-sizing: border-box;
-    height: 28px;
-    padding: 0 10px;
-    border-radius: 7px;
+    flex: none;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 6px;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    font-size: var(--pz-text-size-small);
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+    font-size: 12px;
+    line-height: 1;
     font-weight: var(--pz-font-weight-medium);
     color: var(--pz-color-text-base-subdued);
     cursor: pointer;
-    transition: background var(--pz-dur-fast) linear;
+    transition:
+      background-color 120ms var(--pz-intro-ease),
+      color 120ms var(--pz-intro-ease),
+      transform 120ms var(--pz-intro-ease);
   }
   button.pz-intro__button svg {
-    width: 14px;
-    height: 14px;
+    flex: none;
+    width: 13px;
+    height: 13px;
   }
   button.pz-intro__button--primary {
-    background: var(--pz-color-button-primary-fill-default);
-    color: var(--pz-color-button-primary-content-default);
+    padding: 0 9px 0 6px;
+    background: var(--pz-intro-cta-surface);
+    color: var(--pz-intro-cta-content);
     font-weight: var(--pz-font-weight-semibold);
+    text-shadow: 0 1px 0 rgb(0 0 0 / 0.22);
+    box-shadow: var(--pz-intro-cta-elevation);
+    transition:
+      box-shadow 120ms var(--pz-intro-ease),
+      filter 120ms var(--pz-intro-ease),
+      transform 120ms var(--pz-intro-ease);
+  }
+  button.pz-intro__button.pz-intro__button--primary:active {
+    transform: translateY(1px);
+    box-shadow: var(--pz-intro-cta-pressed);
   }
   button.pz-intro__close {
     position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 22px;
-    height: 22px;
+    top: 6px;
+    right: 6px;
+    width: 20px;
+    height: 20px;
     padding: 0;
-    justify-content: center;
+    border-radius: 5px;
+  }
+  button.pz-intro__close svg {
+    width: 12px;
+    height: 12px;
+  }
+  button.pz-intro__button:active {
+    transform: scale(0.97);
   }
   button.pz-intro__button:focus-visible {
     outline: 2px solid var(--pz-color-border-focus-default);
@@ -324,36 +438,28 @@ const SITE_INTRO_STYLE = `
       color: var(--pz-color-text-base-default);
     }
     button.pz-intro__button--primary:hover {
-      background: var(--pz-color-button-primary-fill-hover);
-      color: var(--pz-color-button-primary-content-default);
+      background: var(--pz-intro-cta-surface);
+      color: var(--pz-intro-cta-content);
+      filter: brightness(1.08);
     }
-  }
-  @keyframes pz-intro-enter {
-    from { opacity: 0; transform: translateX(16px) scale(0.98); }
-    to { opacity: 1; transform: none; }
-  }
-  @keyframes pz-intro-exit {
-    to { opacity: 0; transform: translateX(10px); }
-  }
-  @keyframes pz-intro-fade {
-    0% { opacity: 1; }
-    100% { opacity: 0.45; }
-  }
-  @keyframes pz-intro-rise {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: none; }
-  }
-  @keyframes pz-intro-pop {
-    from { opacity: 0; transform: scale(0.4) rotate(-30deg); }
-    to { opacity: 1; transform: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     .pz-intro,
     .pz-intro[data-exit="true"],
-    .pz-intro__bubble--before,
-    .pz-intro__bubble--after,
-    .pz-intro__spark {
-      animation: none;
+    .pz-intro__bubble,
+    .pz-intro__spark,
+    .pz-intro__body > *,
+    button.pz-intro__button:active,
+    button.pz-intro__button.pz-intro__button--primary:active {
+      transform: none;
+    }
+    @starting-style {
+      .pz-intro,
+      .pz-intro__bubble--after,
+      .pz-intro__spark,
+      .pz-intro__body > * {
+        transform: none;
+      }
     }
   }
   @media print {
@@ -390,20 +496,23 @@ function line(): HTMLSpanElement {
   return element;
 }
 
-function beforeAfterArt(): HTMLDivElement {
+function beforeAfterArt(provider: SiteIntroProvider): HTMLDivElement {
   const art = document.createElement("div");
   art.className = "pz-intro__art";
   art.setAttribute("aria-hidden", "true");
   const before = document.createElement("div");
   before.className = "pz-intro__bubble pz-intro__bubble--before";
-  before.append(line(), line(), line());
+  before.append(line(), line());
   const spark = document.createElement("span");
   spark.className = "pz-intro__spark";
-  spark.innerHTML = icon("sparkle", 12);
+  spark.innerHTML = icon("sparkle", 10);
   const after = document.createElement("div");
   after.className = "pz-intro__bubble pz-intro__bubble--after";
-  after.append(line(), line(), line());
-  art.append(before, spark, after);
+  after.append(line(), line());
+  const providerBadge = document.createElement("span");
+  providerBadge.className = "pz-intro__provider";
+  providerBadge.innerHTML = icon(provider.logo, 10);
+  art.append(before, spark, after, providerBadge);
   return art;
 }
 
@@ -446,33 +555,27 @@ class SiteIntroCard {
     const mark = document.createElement("img");
     mark.alt = "";
     mark.src = browser.runtime.getURL("/chip/mark.png");
-    const dot = document.createElement("span");
-    dot.className = "pz-intro__dot";
-    dot.textContent = "·";
-    const providerBadge = document.createElement("span");
-    providerBadge.innerHTML = icon(provider.logo, 12);
-    eyebrow.append(mark, "Promptizer", dot, providerBadge, provider.name);
+    eyebrow.append(mark, "Promptizer");
 
     const title = document.createElement("p");
     title.id = "pz-intro-title";
     title.className = "pz-intro__title";
-    title.textContent = `Get better answers from ${provider.name}`;
+    title.textContent = `Sharper prompts for ${provider.name}`;
 
     const description = document.createElement("p");
     description.className = "pz-intro__description";
-    description.textContent =
-      "Promptizer turns a rough prompt into one clear request, right on your device. You review it before anything is sent.";
+    description.textContent = "Rewrites rough prompts on your device. You review before sending.";
 
     const actions = document.createElement("div");
     actions.className = "pz-intro__actions";
     actions.append(
-      introButton("Try it here", "pz-intro__button--primary", () => this.finish("tried"), "sparkle"),
-      introButton("Don't show again", "", () => this.finish("never")),
+      introButton("Try it", "pz-intro__button--primary", () => this.finish("tried"), "sparkle"),
+      introButton("Hide tips", "", () => this.finish("never")),
     );
 
     body.append(eyebrow, title, description, actions);
     this.card.append(
-      beforeAfterArt(),
+      beforeAfterArt(provider),
       body,
       iconOnlyButton("close", "Close", () => this.finish("closed")),
     );
