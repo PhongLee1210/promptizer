@@ -1,0 +1,536 @@
+import { browser } from "wxt/browser";
+import designTokens from "@promptizer/ui/tokens.css?inline";
+import { icon } from "../utils/icons";
+import type { IconName } from "../utils/icons";
+import {
+  CLAIM_SITE_INTRO_MESSAGE_TYPE,
+  REPORT_SITE_INTRO_MESSAGE_TYPE,
+  type ClaimSiteIntroMessage,
+  type ReportSiteIntroMessage,
+  type SiteIntroOutcome,
+} from "../site-intro/site-intro-ledger.ts";
+import { urlMatchesAnyPattern } from "./url-pattern";
+
+export const SAMPLE_MESSY_PROMPT =
+  "hey can u help me write like an email to my team about the deadline moving, its next friday now not monday, " +
+  "make it not too formal but kinda professional?? and mention slides need to be done by wed i think, also thank them";
+
+export interface SiteIntroProvider {
+  readonly name: string;
+  readonly logo: IconName;
+}
+
+interface SiteIntroEntry {
+  readonly provider: SiteIntroProvider;
+  readonly matches: readonly string[];
+}
+
+export interface SiteIntroOptions {
+  readonly isEnabled: () => boolean;
+  readonly onTry: () => void;
+}
+
+const SETTLE_VISIBLE_MS = 10_000;
+const TYPING_PAUSE_MS = 3_000;
+const SETTLE_TICK_MS = 500;
+
+const CARD_TOP = 72;
+const CARD_RIGHT = 16;
+const CARD_WIDTH = 372;
+const CARD_MAX_HEIGHT = 196;
+const POINTER_MARGIN = 24;
+const CARD_Z_INDEX = 2147483646;
+const CARD_EXIT_MS = 160;
+
+const SITE_INTRO_ENTRIES: readonly SiteIntroEntry[] = [
+  { provider: { name: "ChatGPT", logo: "logo-chatgpt" }, matches: ["chatgpt.com", "chat.openai.com"] },
+  { provider: { name: "Claude", logo: "logo-claude" }, matches: ["claude.ai"] },
+  { provider: { name: "Gemini", logo: "logo-gemini" }, matches: ["gemini.google.com"] },
+  { provider: { name: "Perplexity", logo: "logo-perplexity" }, matches: ["perplexity.ai", "www.perplexity.ai"] },
+  { provider: { name: "DeepSeek", logo: "logo-deepseek" }, matches: ["chat.deepseek.com"] },
+  { provider: { name: "Copilot", logo: "logo-copilot" }, matches: ["copilot.microsoft.com"] },
+];
+
+export function matchSiteIntroProvider(url: string): SiteIntroProvider | null {
+  return SITE_INTRO_ENTRIES.find((entry) => urlMatchesAnyPattern(url, entry.matches))?.provider ?? null;
+}
+
+function isNearCard(x: number, y: number): boolean {
+  return (
+    x >= window.innerWidth - CARD_RIGHT - CARD_WIDTH - POINTER_MARGIN &&
+    y >= CARD_TOP - POINTER_MARGIN &&
+    y <= CARD_TOP + CARD_MAX_HEIGHT + POINTER_MARGIN
+  );
+}
+
+function watchUntilSettled(onSettled: () => void): () => void {
+  let visibleMs = 0;
+  let interacted = false;
+  let lastKeyAt = Number.NEGATIVE_INFINITY;
+  let pointer: { x: number; y: number } | null = null;
+
+  const markInteracted = () => {
+    interacted = true;
+  };
+  const markKeyPressed = () => {
+    lastKeyAt = Date.now();
+  };
+  const trackPointer = (event: MouseEvent) => {
+    pointer = { x: event.clientX, y: event.clientY };
+  };
+  const trackPointerDown = (event: PointerEvent) => {
+    markInteracted();
+    trackPointer(event);
+  };
+
+  const listenerOptions = { capture: true, passive: true } as const;
+  window.addEventListener("scroll", markInteracted, listenerOptions);
+  window.addEventListener("pointerdown", trackPointerDown, listenerOptions);
+  window.addEventListener("keydown", markKeyPressed, listenerOptions);
+  window.addEventListener("pointermove", trackPointer, listenerOptions);
+  window.addEventListener("wheel", trackPointer, listenerOptions);
+
+  function stop(): void {
+    window.clearInterval(timer);
+    window.removeEventListener("scroll", markInteracted, listenerOptions);
+    window.removeEventListener("pointerdown", trackPointerDown, listenerOptions);
+    window.removeEventListener("keydown", markKeyPressed, listenerOptions);
+    window.removeEventListener("pointermove", trackPointer, listenerOptions);
+    window.removeEventListener("wheel", trackPointer, listenerOptions);
+  }
+
+  const timer = window.setInterval(() => {
+    if (document.visibilityState !== "visible") {
+      return;
+    }
+    visibleMs += SETTLE_TICK_MS;
+    const settled =
+      visibleMs >= SETTLE_VISIBLE_MS &&
+      interacted &&
+      Date.now() - lastKeyAt >= TYPING_PAUSE_MS &&
+      document.fullscreenElement === null &&
+      window.getSelection()?.isCollapsed !== false &&
+      !(pointer !== null && isNearCard(pointer.x, pointer.y));
+    if (settled) {
+      stop();
+      onSettled();
+    }
+  }, SETTLE_TICK_MS);
+
+  return stop;
+}
+
+async function claimShowing(): Promise<boolean> {
+  const message: ClaimSiteIntroMessage = { type: CLAIM_SITE_INTRO_MESSAGE_TYPE };
+  try {
+    return (await browser.runtime.sendMessage(message)) === true;
+  } catch {
+    return false;
+  }
+}
+
+function reportOutcome(outcome: SiteIntroOutcome): void {
+  const message: ReportSiteIntroMessage = { type: REPORT_SITE_INTRO_MESSAGE_TYPE, outcome };
+  void browser.runtime.sendMessage(message).catch(() => undefined);
+}
+
+const SITE_INTRO_STYLE = `
+  :host {
+    all: initial;
+  }
+  .pz-intro,
+  .pz-intro *,
+  .pz-intro *::before,
+  .pz-intro *::after {
+    box-sizing: border-box;
+  }
+  .pz-intro {
+    position: relative;
+    width: ${CARD_WIDTH}px;
+    display: flex;
+    gap: 14px;
+    padding: 8px 12px 8px 8px;
+    border-radius: 12px;
+    border: 1px solid var(--pz-color-border-base-floating);
+    background: var(--pz-color-background-base-floating);
+    box-shadow: var(--pz-elevation-base-medium);
+    color: var(--pz-color-text-base-default);
+    font-family: var(--pz-font-family-sans-default);
+    animation: pz-intro-enter 420ms var(--pz-ease-out);
+  }
+  .pz-intro[data-exit="true"] {
+    animation: pz-intro-exit ${CARD_EXIT_MS}ms var(--pz-ease-in) forwards;
+  }
+  .pz-intro__art {
+    position: relative;
+    flex: none;
+    align-self: center;
+    width: 112px;
+    height: 112px;
+    border-radius: 9px;
+    overflow: hidden;
+    background:
+      radial-gradient(120% 90% at 100% 100%, var(--pz-alpha-brand-16), transparent 70%),
+      var(--pz-color-background-base-inset);
+    border: 1px solid var(--pz-color-border-base-subdued);
+  }
+  .pz-intro__bubble {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 7px 8px;
+    border-radius: 7px;
+  }
+  .pz-intro__bubble--before {
+    top: 10px;
+    background: var(--pz-color-background-base-raised);
+    animation: pz-intro-fade 2.4s 600ms var(--pz-ease-std) both;
+  }
+  .pz-intro__bubble--after {
+    bottom: 10px;
+    background: var(--pz-color-background-brand-subdued);
+    border: 1px solid var(--pz-color-border-brand-default);
+    animation: pz-intro-rise 520ms 900ms var(--pz-ease-out) both;
+  }
+  .pz-intro__line {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--pz-color-fill-skeleton-default);
+  }
+  .pz-intro__bubble--before .pz-intro__line:nth-child(1) { width: 92%; transform: rotate(-2deg); }
+  .pz-intro__bubble--before .pz-intro__line:nth-child(2) { width: 58%; margin-left: 18%; transform: rotate(3deg); }
+  .pz-intro__bubble--before .pz-intro__line:nth-child(3) { width: 76%; transform: rotate(-1deg); }
+  .pz-intro__bubble--after .pz-intro__line {
+    background: var(--pz-color-fill-brand-default);
+    opacity: 0.85;
+  }
+  .pz-intro__bubble--after .pz-intro__line:nth-child(1) { width: 100%; }
+  .pz-intro__bubble--after .pz-intro__line:nth-child(2) { width: 100%; }
+  .pz-intro__bubble--after .pz-intro__line:nth-child(3) { width: 64%; }
+  .pz-intro__spark {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 22px;
+    height: 22px;
+    margin: -11px 0 0 -11px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--pz-color-fill-brand-default);
+    color: var(--pz-color-button-primary-content-default);
+    box-shadow: 0 0 0 3px var(--pz-color-background-base-inset);
+    animation: pz-intro-pop 360ms 700ms var(--pz-ease-out) both;
+    z-index: 1;
+  }
+  .pz-intro__spark svg {
+    width: 12px;
+    height: 12px;
+  }
+  .pz-intro__body {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    padding: 6px 0 2px;
+  }
+  .pz-intro__eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--pz-text-size-xsmall);
+    line-height: 1;
+    color: var(--pz-color-text-base-subdued);
+  }
+  .pz-intro__eyebrow img {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+  }
+  .pz-intro__eyebrow svg {
+    width: 12px;
+    height: 12px;
+    color: var(--pz-color-text-base-muted);
+  }
+  .pz-intro__dot {
+    color: var(--pz-color-text-base-muted);
+  }
+  .pz-intro__title {
+    margin: 8px 0 0;
+    padding-right: 20px;
+    font-size: var(--pz-text-size-medium);
+    line-height: 1.35;
+    font-weight: var(--pz-font-weight-semibold);
+    letter-spacing: -0.01em;
+  }
+  .pz-intro__description {
+    margin: 4px 0 0;
+    font-size: var(--pz-text-size-small);
+    line-height: 1.45;
+    color: var(--pz-color-text-base-subdued);
+  }
+  .pz-intro__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-top: auto;
+    padding-top: 10px;
+  }
+  button.pz-intro__button {
+    all: unset;
+    box-sizing: border-box;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--pz-text-size-small);
+    font-weight: var(--pz-font-weight-medium);
+    color: var(--pz-color-text-base-subdued);
+    cursor: pointer;
+    transition: background var(--pz-dur-fast) linear;
+  }
+  button.pz-intro__button svg {
+    width: 14px;
+    height: 14px;
+  }
+  button.pz-intro__button--primary {
+    background: var(--pz-color-button-primary-fill-default);
+    color: var(--pz-color-button-primary-content-default);
+    font-weight: var(--pz-font-weight-semibold);
+  }
+  button.pz-intro__close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    justify-content: center;
+  }
+  button.pz-intro__button:focus-visible {
+    outline: 2px solid var(--pz-color-border-focus-default);
+    outline-offset: 1px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    button.pz-intro__button:hover {
+      background: var(--pz-color-fill-hover-default);
+      color: var(--pz-color-text-base-default);
+    }
+    button.pz-intro__button--primary:hover {
+      background: var(--pz-color-button-primary-fill-hover);
+      color: var(--pz-color-button-primary-content-default);
+    }
+  }
+  @keyframes pz-intro-enter {
+    from { opacity: 0; transform: translateX(16px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes pz-intro-exit {
+    to { opacity: 0; transform: translateX(10px); }
+  }
+  @keyframes pz-intro-fade {
+    0% { opacity: 1; }
+    100% { opacity: 0.45; }
+  }
+  @keyframes pz-intro-rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes pz-intro-pop {
+    from { opacity: 0; transform: scale(0.4) rotate(-30deg); }
+    to { opacity: 1; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pz-intro,
+    .pz-intro[data-exit="true"],
+    .pz-intro__bubble--before,
+    .pz-intro__bubble--after,
+    .pz-intro__spark {
+      animation: none;
+    }
+  }
+  @media print {
+    .pz-intro {
+      display: none;
+    }
+  }
+`;
+
+function introButton(label: string, className: string, onActivate: () => void, iconName?: IconName): HTMLButtonElement {
+  const element = document.createElement("button");
+  element.type = "button";
+  element.className = `pz-intro__button ${className}`.trim();
+  element.innerHTML = iconName === undefined ? "" : icon(iconName, 14);
+  element.append(label);
+  element.addEventListener("mousedown", (event) => event.preventDefault());
+  element.addEventListener("click", (event) => {
+    event.stopPropagation();
+    onActivate();
+  });
+  return element;
+}
+
+function iconOnlyButton(iconName: IconName, label: string, onActivate: () => void): HTMLButtonElement {
+  const element = introButton("", "pz-intro__close", onActivate, iconName);
+  element.setAttribute("aria-label", label);
+  element.title = label;
+  return element;
+}
+
+function line(): HTMLSpanElement {
+  const element = document.createElement("span");
+  element.className = "pz-intro__line";
+  return element;
+}
+
+function beforeAfterArt(): HTMLDivElement {
+  const art = document.createElement("div");
+  art.className = "pz-intro__art";
+  art.setAttribute("aria-hidden", "true");
+  const before = document.createElement("div");
+  before.className = "pz-intro__bubble pz-intro__bubble--before";
+  before.append(line(), line(), line());
+  const spark = document.createElement("span");
+  spark.className = "pz-intro__spark";
+  spark.innerHTML = icon("sparkle", 12);
+  const after = document.createElement("div");
+  after.className = "pz-intro__bubble pz-intro__bubble--after";
+  after.append(line(), line(), line());
+  art.append(before, spark, after);
+  return art;
+}
+
+class SiteIntroCard {
+  private readonly host: HTMLDivElement;
+  private readonly card: HTMLElement;
+  private finished = false;
+
+  constructor(
+    provider: SiteIntroProvider,
+    private readonly onFinish: (outcome: SiteIntroOutcome) => void,
+  ) {
+    this.host = document.createElement("div");
+    this.host.setAttribute("data-promptizer-site-intro", "");
+    Object.assign(this.host.style, {
+      position: "fixed",
+      top: `${CARD_TOP}px`,
+      right: `${CARD_RIGHT}px`,
+      zIndex: String(CARD_Z_INDEX),
+    });
+    const shadow = this.host.attachShadow({ mode: "closed" });
+    const style = document.createElement("style");
+    style.textContent = designTokens + SITE_INTRO_STYLE;
+
+    this.card = document.createElement("aside");
+    this.card.className = "pz-intro";
+    this.card.setAttribute("aria-labelledby", "pz-intro-title");
+    this.card.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        this.finish("closed");
+      }
+    });
+
+    const body = document.createElement("div");
+    body.className = "pz-intro__body";
+
+    const eyebrow = document.createElement("div");
+    eyebrow.className = "pz-intro__eyebrow";
+    const mark = document.createElement("img");
+    mark.alt = "";
+    mark.src = browser.runtime.getURL("/chip/mark.png");
+    const dot = document.createElement("span");
+    dot.className = "pz-intro__dot";
+    dot.textContent = "·";
+    const providerBadge = document.createElement("span");
+    providerBadge.innerHTML = icon(provider.logo, 12);
+    eyebrow.append(mark, "Promptizer", dot, providerBadge, provider.name);
+
+    const title = document.createElement("p");
+    title.id = "pz-intro-title";
+    title.className = "pz-intro__title";
+    title.textContent = `Get better answers from ${provider.name}`;
+
+    const description = document.createElement("p");
+    description.className = "pz-intro__description";
+    description.textContent =
+      "Promptizer turns a rough prompt into one clear request, right on your device. You review it before anything is sent.";
+
+    const actions = document.createElement("div");
+    actions.className = "pz-intro__actions";
+    actions.append(
+      introButton("Try it here", "pz-intro__button--primary", () => this.finish("tried"), "sparkle"),
+      introButton("Don't show again", "", () => this.finish("never")),
+    );
+
+    body.append(eyebrow, title, description, actions);
+    this.card.append(
+      beforeAfterArt(),
+      body,
+      iconOnlyButton("close", "Close", () => this.finish("closed")),
+    );
+    shadow.append(style, this.card);
+  }
+
+  mount(): void {
+    document.documentElement.append(this.host);
+  }
+
+  remove(): void {
+    this.finished = true;
+    this.host.remove();
+  }
+
+  private finish(outcome: SiteIntroOutcome): void {
+    if (this.finished) {
+      return;
+    }
+    this.finished = true;
+    this.onFinish(outcome);
+    this.card.dataset.exit = "true";
+    window.setTimeout(() => this.host.remove(), CARD_EXIT_MS);
+  }
+}
+
+export function startSiteIntro(options: SiteIntroOptions): () => void {
+  const provider = matchSiteIntroProvider(window.location.href);
+  if (provider === null || window.top !== window) {
+    return () => undefined;
+  }
+
+  let card: SiteIntroCard | null = null;
+  let stopped = false;
+
+  const stopWatching = watchUntilSettled(() => {
+    if (!options.isEnabled()) {
+      return;
+    }
+    void claimShowing().then((granted) => {
+      if (!granted || stopped || !options.isEnabled()) {
+        return;
+      }
+      card = new SiteIntroCard(provider, (outcome) => {
+        reportOutcome(outcome);
+        card = null;
+        if (outcome === "tried") {
+          options.onTry();
+        }
+      });
+      card.mount();
+    });
+  });
+
+  return function stopSiteIntro(): void {
+    stopped = true;
+    stopWatching();
+    card?.remove();
+    card = null;
+  };
+}

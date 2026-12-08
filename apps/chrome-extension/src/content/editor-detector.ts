@@ -31,6 +31,8 @@ const NON_PROSE_ROLES = new Set(["combobox", "searchbox", "spinbutton"]);
 
 const MIN_PROSE_MAXLENGTH = 80;
 
+const GENERIC_COMPOSER_SELECTOR = 'textarea, input, [contenteditable]:not([contenteditable="false"])';
+
 function labelSignals(el: HTMLElement): string {
   const attributes = ["name", "id", "placeholder", "aria-label", "title", "autocomplete"];
   const own = attributes.map((attribute) => el.getAttribute(attribute) ?? "").join(" ");
@@ -122,4 +124,29 @@ export function getEditorText(editor: HTMLElement): string {
 
 export function isContentEditableElement(editor: HTMLElement): boolean {
   return !(editor instanceof HTMLTextAreaElement) && !(editor instanceof HTMLInputElement);
+}
+
+function visibleArea(element: HTMLElement): number {
+  const rect = element.getBoundingClientRect();
+  const width = Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0);
+  const height = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
+  return width > 0 && height > 0 ? width * height : 0;
+}
+
+export function findVisibleComposer(root: ParentNode = document): HTMLElement | null {
+  const candidates = root.querySelectorAll<HTMLElement>(GENERIC_COMPOSER_SELECTOR);
+  let largest: HTMLElement | null = null;
+  let largestArea = 0;
+  for (const candidate of candidates) {
+    const editor = resolveEditableTarget(candidate);
+    if (editor === null) {
+      continue;
+    }
+    const area = visibleArea(editor);
+    if (area > largestArea) {
+      largest = editor;
+      largestArea = area;
+    }
+  }
+  return largest;
 }

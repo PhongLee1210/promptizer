@@ -13,6 +13,12 @@ import {
   pickPromptEdit,
 } from "../prompts/save-prompt-message.ts";
 import type { PromptDeleteResponse, PromptWriteResponse } from "../prompts/save-prompt-message.ts";
+import {
+  claimSiteIntro,
+  isClaimSiteIntroMessage,
+  isReportSiteIntroMessage,
+  recordSiteIntroOutcome,
+} from "../site-intro/site-intro-ledger.ts";
 
 const promptClient = createPromptClient(API_ORIGIN);
 const getAccessToken = () => accountSession.getAccessToken();
@@ -33,9 +39,19 @@ function handlePromptWrite(message: unknown): Promise<PromptWriteResponse | Prom
   return undefined;
 }
 
+function handleSiteIntro(message: unknown): Promise<boolean | void> | undefined {
+  if (isClaimSiteIntroMessage(message)) {
+    return claimSiteIntro();
+  }
+  if (isReportSiteIntroMessage(message)) {
+    return recordSiteIntroOutcome(message.outcome);
+  }
+  return undefined;
+}
+
 export default defineBackground(() => {
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    const pending = handlePromptWrite(message);
+    const pending = handlePromptWrite(message) ?? handleSiteIntro(message);
     if (pending === undefined) {
       return undefined;
     }

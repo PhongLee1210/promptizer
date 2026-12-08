@@ -20,7 +20,7 @@ import {
   type ChipState,
   type ChipView,
 } from "./chip-state";
-import { getEditorText, isContentEditableElement, resolveEditableTarget } from "./editor-detector";
+import { findVisibleComposer, getEditorText, isContentEditableElement, resolveEditableTarget } from "./editor-detector";
 import {
   disableGlobally,
   isGloballyEnabled,
@@ -33,6 +33,7 @@ import { describeWriteFailure, OFFLINE_SAVE_MESSAGE, presentResult } from "./pre
 import { PromptPicker } from "./prompt-picker";
 import { ActionRail } from "./rail";
 import { ResultWindow } from "./result-window";
+import { SAMPLE_MESSY_PROMPT, startSiteIntro } from "./site-intro";
 import type { SaveOutcome } from "./result-window";
 import { pushPromptDelete, pushPromptEdit, requestSavePrompt } from "./save-prompt-request.ts";
 import type { ActionId, ActionSource, RefineResult } from "./action-types";
@@ -441,6 +442,7 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     }
     globallyEnabled = enabled;
     if (!enabled) {
+      stopSiteIntro();
       clearPendingWork();
       dispatch({ type: "dismissed" });
       chip.hide();
@@ -501,6 +503,21 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
       return first;
     }
     return performAction(action, text);
+  }
+
+  function tryOnComposer(): void {
+    const editor = focusedEditor !== null && document.contains(focusedEditor) ? focusedEditor : findVisibleComposer();
+    if (editor === null || !globallyEnabled) {
+      return;
+    }
+    editor.focus();
+    if (focusedEditor !== editor) {
+      activateEditor(editor);
+    }
+    if (getEditorText(editor).trim().length === 0) {
+      writeEditorText(editor, SAMPLE_MESSY_PROMPT);
+    }
+    runAction("refine", "text");
   }
 
   function insertPrompt(title: string, text: string): void {
@@ -687,6 +704,7 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     activateEditor(alreadyFocused);
   }
 
+  const stopSiteIntro = startSiteIntro({ isEnabled: () => globallyEnabled, onTry: tryOnComposer });
   const unsubscribeGlobalEnabled = onGlobalEnabledChanged(setGloballyEnabled);
   void isGloballyEnabled().then(setGloballyEnabled);
   const unsubscribeChipFeatures = onChipFeaturesChanged(setChipFeatures);
@@ -705,6 +723,7 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     unsubscribeGlobalEnabled();
     unsubscribeChipFeatures();
     unsubscribeStoredSession();
+    stopSiteIntro();
     document.removeEventListener("focusin", handleFocusIn, true);
     document.removeEventListener("focusout", handleFocusOut, true);
     document.removeEventListener("click", handleDocumentClick, true);
