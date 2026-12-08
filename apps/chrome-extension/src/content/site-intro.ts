@@ -17,7 +17,7 @@ export const SAMPLE_MESSY_PROMPT =
 
 export interface SiteIntroProvider {
   readonly name: string;
-  readonly logo: IconName;
+  readonly logo?: IconName;
 }
 
 interface SiteIntroEntry {
@@ -47,9 +47,17 @@ const SITE_INTRO_ENTRIES: readonly SiteIntroEntry[] = [
   { provider: { name: "ChatGPT", logo: "logo-chatgpt" }, matches: ["chatgpt.com", "chat.openai.com"] },
   { provider: { name: "Claude", logo: "logo-claude" }, matches: ["claude.ai"] },
   { provider: { name: "Gemini", logo: "logo-gemini" }, matches: ["gemini.google.com"] },
+  { provider: { name: "AI Studio", logo: "logo-gemini" }, matches: ["aistudio.google.com"] },
+  { provider: { name: "Grok", logo: "logo-grok" }, matches: ["grok.com", "x.com/i/grok*"] },
   { provider: { name: "Perplexity", logo: "logo-perplexity" }, matches: ["perplexity.ai", "www.perplexity.ai"] },
   { provider: { name: "DeepSeek", logo: "logo-deepseek" }, matches: ["chat.deepseek.com"] },
   { provider: { name: "Copilot", logo: "logo-copilot" }, matches: ["copilot.microsoft.com"] },
+  { provider: { name: "Kimi", logo: "logo-kimi" }, matches: ["kimi.com", "www.kimi.com", "kimi.moonshot.cn"] },
+  { provider: { name: "Le Chat" }, matches: ["chat.mistral.ai"] },
+  { provider: { name: "Meta AI" }, matches: ["meta.ai", "www.meta.ai"] },
+  { provider: { name: "Qwen" }, matches: ["chat.qwen.ai"] },
+  { provider: { name: "Poe" }, matches: ["poe.com"] },
+  { provider: { name: "HuggingChat" }, matches: ["huggingface.co/chat*"] },
 ];
 
 export function matchSiteIntroProvider(url: string): SiteIntroProvider | null {
@@ -509,10 +517,13 @@ function beforeAfterArt(provider: SiteIntroProvider): HTMLDivElement {
   const after = document.createElement("div");
   after.className = "pz-intro__bubble pz-intro__bubble--after";
   after.append(line(), line());
-  const providerBadge = document.createElement("span");
-  providerBadge.className = "pz-intro__provider";
-  providerBadge.innerHTML = icon(provider.logo, 10);
-  art.append(before, spark, after, providerBadge);
+  art.append(before, spark, after);
+  if (provider.logo !== undefined) {
+    const providerBadge = document.createElement("span");
+    providerBadge.className = "pz-intro__provider";
+    providerBadge.innerHTML = icon(provider.logo, 10);
+    art.append(providerBadge);
+  }
   return art;
 }
 
