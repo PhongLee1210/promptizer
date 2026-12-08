@@ -1,3 +1,5 @@
+import { documentComposerRule } from "./site-rules";
+
 const PROSE_INPUT_TYPES = new Set(["text", ""]);
 
 const NON_PROSE_INPUT_MODES = new Set(["none", "numeric", "decimal", "tel", "email", "url"]);
@@ -104,12 +106,17 @@ function outermostContentEditableAncestor(el: HTMLElement): HTMLElement | null {
   return resolved;
 }
 
+function isExcludedBySiteRule(editor: HTMLElement): boolean {
+  const { excludeSelector } = documentComposerRule();
+  return excludeSelector !== null && editor.closest(excludeSelector) !== null;
+}
+
 export function resolveEditableTarget(target: EventTarget | null): HTMLElement | null {
   if (!(target instanceof HTMLElement)) {
     return null;
   }
   const editor = isEditableTag(target) ? target : outermostContentEditableAncestor(target);
-  if (editor === null || carriesNonProseSignal(editor)) {
+  if (editor === null || carriesNonProseSignal(editor) || isExcludedBySiteRule(editor)) {
     return null;
   }
   return editor;
@@ -134,7 +141,13 @@ function visibleArea(element: HTMLElement): number {
 }
 
 export function findVisibleComposer(root: ParentNode = document): HTMLElement | null {
-  const candidates = root.querySelectorAll<HTMLElement>(GENERIC_COMPOSER_SELECTOR);
+  const { composerSelector } = documentComposerRule();
+  const ruleComposer = composerSelector === null ? null : largestVisibleEditor(root, composerSelector);
+  return ruleComposer ?? largestVisibleEditor(root, GENERIC_COMPOSER_SELECTOR);
+}
+
+function largestVisibleEditor(root: ParentNode, selector: string): HTMLElement | null {
+  const candidates = root.querySelectorAll<HTMLElement>(selector);
   let largest: HTMLElement | null = null;
   let largestArea = 0;
   for (const candidate of candidates) {
