@@ -27,6 +27,7 @@ interface SiteIntroEntry {
 
 export interface SiteIntroOptions {
   readonly isEnabled: () => boolean;
+  readonly hasComposer: () => boolean;
   readonly onTry: () => void;
 }
 
@@ -72,7 +73,7 @@ function isNearCard(x: number, y: number): boolean {
   );
 }
 
-function watchUntilSettled(onSettled: () => void): () => void {
+function watchUntilSettled(isReady: () => boolean, onSettled: () => void): () => void {
   let visibleMs = 0;
   let interacted = false;
   let lastKeyAt = Number.NEGATIVE_INFINITY;
@@ -119,7 +120,8 @@ function watchUntilSettled(onSettled: () => void): () => void {
       Date.now() - lastKeyAt >= TYPING_PAUSE_MS &&
       document.fullscreenElement === null &&
       window.getSelection()?.isCollapsed !== false &&
-      !(pointer !== null && isNearCard(pointer.x, pointer.y));
+      !(pointer !== null && isNearCard(pointer.x, pointer.y)) &&
+      isReady();
     if (settled) {
       stop();
       onSettled();
@@ -622,7 +624,7 @@ export function startSiteIntro(options: SiteIntroOptions): () => void {
   let card: SiteIntroCard | null = null;
   let stopped = false;
 
-  const stopWatching = watchUntilSettled(() => {
+  const stopWatching = watchUntilSettled(options.hasComposer, () => {
     if (!options.isEnabled()) {
       return;
     }

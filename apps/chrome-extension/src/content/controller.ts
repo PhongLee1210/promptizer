@@ -704,7 +704,11 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     activateEditor(alreadyFocused);
   }
 
-  const stopSiteIntro = startSiteIntro({ isEnabled: () => globallyEnabled, onTry: tryOnComposer });
+  const stopSiteIntro = startSiteIntro({
+    isEnabled: () => globallyEnabled,
+    hasComposer: () => findVisibleComposer() !== null,
+    onTry: tryOnComposer,
+  });
   const unsubscribeGlobalEnabled = onGlobalEnabledChanged(setGloballyEnabled);
   void isGloballyEnabled().then(setGloballyEnabled);
   const unsubscribeChipFeatures = onChipFeaturesChanged(setChipFeatures);
