@@ -4,8 +4,8 @@ import { icon } from "../utils/icons";
 import { PICKER_STYLE } from "./prompt-picker";
 import { RAIL_STYLE } from "./rail";
 import { RESULT_WINDOW_STYLE } from "./result-window";
-import { CHIP_MAX_SIZE, placeChip } from "./anchor";
-import type { EdgeInsets, PanelPlacement } from "./anchor";
+import { CHIP_EDGE_MARGIN, CHIP_MAX_SIZE, placeChip } from "./anchor";
+import type { EdgeInsets, PanelPlacement, PlacementSpace } from "./anchor";
 
 const UNDO_GAP = 6;
 const ICON_RATIO = 14 / CHIP_MAX_SIZE;
@@ -193,6 +193,7 @@ function readPadding(editor: HTMLElement): EdgeInsets {
 
 export class PromptizerChip {
   private readonly host: HTMLDivElement;
+  private readonly frameProbe: HTMLDivElement;
   private readonly root: HTMLDivElement;
   private readonly undoButton: HTMLButtonElement;
   private readonly trigger: HTMLButtonElement;
@@ -211,6 +212,14 @@ export class PromptizerChip {
     this.host.style.zIndex = "2147483647";
     this.host.style.display = "none";
     this.host.setAttribute("data-promptizer-pill", "");
+
+    this.frameProbe = document.createElement("div");
+    this.frameProbe.style.position = "fixed";
+    this.frameProbe.style.inset = "0";
+    this.frameProbe.style.margin = "0";
+    this.frameProbe.style.display = "block";
+    this.frameProbe.style.visibility = "hidden";
+    this.frameProbe.style.pointerEvents = "none";
 
     const shadow = this.host.attachShadow({ mode: "closed" });
     const style = document.createElement("style");
@@ -312,24 +321,58 @@ export class PromptizerChip {
     if (!document.documentElement.contains(this.host)) {
       document.documentElement.append(this.host);
     }
+    if (!document.documentElement.contains(this.frameProbe)) {
+      document.documentElement.append(this.frameProbe);
+    }
   }
 
   destroy(): void {
     this.host.remove();
+    this.frameProbe.remove();
   }
 
   containsEventTarget(event: Event): boolean {
     return event.composedPath().includes(this.host);
   }
 
-  positionInsideEditor(editor: HTMLElement): void {
-    const placement = placeChip(editor.getBoundingClientRect(), readPadding(editor), {
-      width: window.innerWidth,
-      height: window.innerHeight,
-    });
+  placementSpace(): PlacementSpace {
+    const probeRect = this.frameProbe.getBoundingClientRect();
+    const visualViewport = window.visualViewport;
+    const visible = visualViewport
+      ? {
+          left: visualViewport.offsetLeft,
+          top: visualViewport.offsetTop,
+          width: visualViewport.width,
+          height: visualViewport.height,
+        }
+      : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+    const frame =
+      probeRect.width === 0 || probeRect.height === 0
+        ? { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }
+        : { left: probeRect.left, top: probeRect.top, right: probeRect.right, bottom: probeRect.bottom };
+    return { frame, visible };
+  }
+
+  positionInsideEditor(editor: HTMLElement, space: PlacementSpace): void {
+    const placement = placeChip(editor.getBoundingClientRect(), readPadding(editor), space);
     this.host.style.right = `${placement.rightInset}px`;
     this.host.style.bottom = `${placement.bottomInset}px`;
     this.root.style.setProperty("--pz-chip-size", `${placement.size}px`);
+    const rect = this.trigger.getBoundingClientRect();
+    if (rect.height === 0) {
+      return;
+    }
+    const rightOverflow = rect.right - (space.visible.left + space.visible.width) + CHIP_EDGE_MARGIN;
+    const bottomOverflow = rect.bottom - (space.visible.top + space.visible.height) + CHIP_EDGE_MARGIN;
+    const topOverflow = space.visible.top + CHIP_EDGE_MARGIN - rect.top;
+    if (rightOverflow > 0) {
+      this.host.style.right = `${placement.rightInset + rightOverflow}px`;
+    }
+    if (bottomOverflow > 0) {
+      this.host.style.bottom = `${placement.bottomInset + bottomOverflow}px`;
+    } else if (topOverflow > 0) {
+      this.host.style.bottom = `${placement.bottomInset - topOverflow}px`;
+    }
   }
 
   show(): void {

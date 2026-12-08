@@ -59,6 +59,13 @@ interface AppliedDraft {
   originalText: string;
 }
 
+interface AnchorEdges {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+}
+
 function railItemCount(features: ChipFeatures, hasHistory: boolean, signedIn: boolean): number {
   const shownFeatureCount = CHIP_FEATURES.filter((feature) => features[feature]).length;
   return ALWAYS_SHOWN_RAIL_ITEM_COUNT + shownFeatureCount + Number(hasHistory) + Number(signedIn) * 2;
@@ -132,6 +139,40 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
 
   const resizeObserver = new ResizeObserver(() => updatePosition());
 
+  let trackFrame: number | undefined;
+  let trackedEdges: AnchorEdges | undefined;
+
+  function startTracking(): void {
+    if (trackFrame === undefined && chip.isVisible()) {
+      trackFrame = requestAnimationFrame(trackPosition);
+    }
+  }
+
+  function trackPosition(): void {
+    trackFrame = undefined;
+    if (!chip.isVisible()) {
+      trackedEdges = undefined;
+      return;
+    }
+    const anchor = anchorEditor();
+    if (anchor === null || !document.contains(anchor)) {
+      trackedEdges = undefined;
+      return;
+    }
+    const rect = anchor.getBoundingClientRect();
+    if (
+      trackedEdges === undefined ||
+      trackedEdges.top !== rect.top ||
+      trackedEdges.right !== rect.right ||
+      trackedEdges.bottom !== rect.bottom ||
+      trackedEdges.left !== rect.left
+    ) {
+      trackedEdges = { top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left };
+      updatePosition();
+    }
+    startTracking();
+  }
+
   function anchorEditor(): HTMLElement | null {
     return pendingEditor ?? focusedEditor;
   }
@@ -192,19 +233,19 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
 
   function updatePosition(): void {
     const anchor = anchorEditor();
+    const space = chip.placementSpace();
     if (anchor !== null && document.contains(anchor)) {
-      chip.positionInsideEditor(anchor);
+      chip.positionInsideEditor(anchor, space);
     }
-    const viewport = { width: window.innerWidth, height: window.innerHeight };
     if (state.view.kind === "rail") {
       chip.applyPanelPlacement(
         rail.node(),
-        placeRail(chip.anchorRect(), railItemCount(chipFeatures, state.results.length > 0, signedIn), viewport),
+        placeRail(chip.anchorRect(), railItemCount(chipFeatures, state.results.length > 0, signedIn), space),
       );
     } else if (state.view.kind === "picker") {
-      chip.applyPanelPlacement(picker.node(), placePicker(chip.anchorRect(), viewport));
+      chip.applyPanelPlacement(picker.node(), placePicker(chip.anchorRect(), space));
     } else if (state.view.kind !== "closed") {
-      chip.applyPanelPlacement(resultWindow.node(), placeWindow(chip.anchorRect(), viewport));
+      chip.applyPanelPlacement(resultWindow.node(), placeWindow(chip.anchorRect(), space));
     }
   }
 
@@ -274,6 +315,7 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     }
     chip.show();
     updatePosition();
+    startTracking();
   }
 
   function turnOff(): void {
@@ -417,6 +459,7 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     if (text.length === 0) {
       chip.show();
       updatePosition();
+      startTracking();
       return;
     }
 
@@ -425,6 +468,7 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     resizeObserver.observe(editor);
     chip.show();
     updatePosition();
+    startTracking();
 
     void runUntilAnswered(action, text, myGeneration).then((result) => {
       if (myGeneration !== generation) {
@@ -623,6 +667,11 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
   document.addEventListener("click", handleDocumentClick, true);
   document.addEventListener("scroll", handleScrollOrResize, true);
   window.addEventListener("resize", handleScrollOrResize);
+  const visualViewport = window.visualViewport;
+  if (visualViewport !== null) {
+    visualViewport.addEventListener("resize", handleScrollOrResize);
+    visualViewport.addEventListener("scroll", handleScrollOrResize);
+  }
   window.addEventListener("online", handleConnectivityChange);
   window.addEventListener("offline", handleConnectivityChange);
 
@@ -656,8 +705,16 @@ export function startChipController(options: ChipControllerOptions = {}): () => 
     document.removeEventListener("click", handleDocumentClick, true);
     document.removeEventListener("scroll", handleScrollOrResize, true);
     window.removeEventListener("resize", handleScrollOrResize);
+    const visualViewport = window.visualViewport;
+    if (visualViewport !== null) {
+      visualViewport.removeEventListener("resize", handleScrollOrResize);
+      visualViewport.removeEventListener("scroll", handleScrollOrResize);
+    }
     window.removeEventListener("online", handleConnectivityChange);
     window.removeEventListener("offline", handleConnectivityChange);
+    if (trackFrame !== undefined) {
+      cancelAnimationFrame(trackFrame);
+    }
     mutationObserver.disconnect();
     resizeObserver.disconnect();
     releaseWarmSessions();

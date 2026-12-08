@@ -11,7 +11,7 @@ import {
   createSlowHint,
   updateProgressBar,
 } from "./loading-ui";
-import type { Rect, Viewport } from "./anchor";
+import type { PlacementSpace, Rect } from "./anchor";
 import type { TranslationDirection } from "./translator";
 
 export type BubbleState =
@@ -358,12 +358,16 @@ export class TranslateBubble {
     }
   }
 
-  positionAt(rect: Rect, viewport: Viewport): void {
-    const placement = placePanel(rect, BUBBLE_HEIGHT, viewport);
+  positionAt(rect: Rect, space: PlacementSpace): void {
+    const placement = placePanel(rect, BUBBLE_HEIGHT, space);
     this.host.style.right = `${placement.rightInset}px`;
     if (placement.placement === "below") {
-      const highestTop = Math.max(viewport.height - VIEWPORT_MARGIN, VIEWPORT_MARGIN);
-      this.host.style.top = `${Math.min(Math.max(rect.bottom + PANEL_GAP, VIEWPORT_MARGIN), highestTop)}px`;
+      const highestTop = Math.max(
+        space.visible.top + space.visible.height - VIEWPORT_MARGIN - space.frame.top,
+        VIEWPORT_MARGIN,
+      );
+      const desiredTop = rect.bottom + PANEL_GAP - space.frame.top;
+      this.host.style.top = `${Math.min(Math.max(desiredTop, VIEWPORT_MARGIN), highestTop)}px`;
       this.host.style.bottom = "auto";
     } else {
       this.host.style.top = "auto";

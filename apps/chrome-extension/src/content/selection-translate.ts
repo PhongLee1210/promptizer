@@ -1,3 +1,4 @@
+import { viewportSpace } from "./anchor";
 import type { Rect } from "./anchor";
 import { resolveEditableTarget } from "./editor-detector";
 import { isGloballyEnabled, onGlobalEnabledChanged } from "./global-enabled";
@@ -127,7 +128,7 @@ export function startSelectionTranslate(options: SelectionTranslateOptions = {})
     bubble?.destroy();
     const opened = new TranslateBubble({ onCopy: copyTranslation, onClose: closeBubble });
     opened.mount();
-    opened.positionAt(candidate.rect, { width: window.innerWidth, height: window.innerHeight });
+    opened.positionAt(candidate.rect, viewportSpace());
     bubble = opened;
     return opened;
   }
