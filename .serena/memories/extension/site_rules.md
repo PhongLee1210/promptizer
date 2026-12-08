@@ -1,0 +1,6 @@
+- One URL matcher: `content/url-pattern.ts` (`urlMatchesPattern`/`urlMatchesAnyPattern`, built on WXT's `MatchPattern`). Every host/URL list must use it; never add a second hostname matcher.
+- Pattern syntax: bare `host` = exact host only (`perplexity.ai` ≠ `www.perplexity.ai`); `*.host` = apex + subdomains; scheme defaults to `*`, path to `/*`; ports and non-http(s) schemes are rejected (warn + skip).
+- Site control (`content/site-control.ts`): code-defined `BUILT_IN_SITE_CONTROL` (blacklist mode), checked first in `entrypoints/content.ts` `main()`. Never user-editable; user on/off stays global.
+- Composer site rules (`content/site-rules.ts`, `BUILT_IN_COMPOSER_RULES`): decide which composer to prompt; never turn the extension on/off. Matching rules merge (selectors unioned, validated, deduped, joined into one string); resolved rule memoized per `location.href`.
+- Detector use: `findVisibleComposer` tries the rule's `composerSelector` first, then the generic search; `resolveEditableTarget` rejects editors inside the rule's `excludeSelector`. A wrong selector only falls back, never breaks detection.
+- Content script runs in the top frame only; no frame handling. Rules ship bundled; no remote rule updates.

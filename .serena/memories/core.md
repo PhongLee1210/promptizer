@@ -3,6 +3,7 @@
 - Local-first only: Gemini Nano on-device is the sole model. No cloud providers, API keys, backup/fallback model chains, or provider catalog; do not reintroduce them.
 - Grammarly-like scope: works inside the composer of any recognized site. Popup never shows per-site/external-platform status (no "Suggest on <site>" toggle, no site pill, no unsupported/site-off views), and no Platforms settings screen either. The only on/off is global.
 - Stable privacy invariant: only explicitly selected bounded prompt/context may leave host; never scan terminal/page/thread/files implicitly; never log prompt content.
+- Extension URL matching, built-in site control and composer site rules (where each lives, pattern syntax, merge/fallback invariants): `mem:extension/site_rules`.
 - Workspace caveats (Node version, E2E limits, Puppeteer install scope): `mem:tech_stack`.
 - Web app theme tokens and shadcn alignment (how to restyle the dashboard): `mem:web_theme`.
 - Web app device-split rendering (mobile/desktop route trees, proxy rewrite, bundle isolation rules): `mem:web_device_split`.
