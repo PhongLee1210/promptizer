@@ -13,8 +13,8 @@ export const THEME_PRESET_OPTIONS = [
     label: "Promptizer",
     value: "promptizer",
     primary: {
-      light: "oklch(0.55 0.2 262)",
-      dark: "oklch(0.7 0.15 258)",
+      light: "oklch(0.546 0.2152 262.9)",
+      dark: "oklch(0.546 0.2152 262.9)",
     },
   },
   {

@@ -20,13 +20,13 @@ export function PackView({ pack, prompts }: { pack: CategorySummary; prompts: Pr
         back={ALL_PACKS_BACK_LINK}
         actions={
           <>
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="outline">
               <Link href={`/packs/${pack.id}/edit`}>
                 <PencilIcon aria-hidden="true" />
                 Rename
               </Link>
             </Button>
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="outline" className="text-destructive">
               <Link href={`/packs/${pack.id}/delete`}>
                 <Trash2Icon aria-hidden="true" />
                 Delete

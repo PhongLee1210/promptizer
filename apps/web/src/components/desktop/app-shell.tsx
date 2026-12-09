@@ -16,7 +16,7 @@ interface AppShellProps {
 
 export async function AppShell({ user, children }: AppShellProps) {
   const cookieStore = await cookies();
-  const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false";
+  const defaultOpen = cookieStore.get("sidebar_state")?.value === "true";
   const [variant, collapsible] = await Promise.all([
     getPreference("sidebar_variant"),
     getPreference("sidebar_collapsible"),
@@ -25,7 +25,12 @@ export async function AppShell({ user, children }: AppShellProps) {
   return (
     <SidebarProvider
       defaultOpen={defaultOpen}
-      style={{ "--sidebar-width": "calc(var(--spacing) * 68)" } as React.CSSProperties}
+      style={
+        {
+          "--sidebar-width": "calc(var(--spacing) * 68)",
+          "--sidebar-width-icon": "58px",
+        } as React.CSSProperties
+      }
     >
       <AppSidebar user={user} variant={variant} collapsible={collapsible} />
       <SidebarInset
@@ -55,7 +60,7 @@ export async function AppShell({ user, children }: AppShellProps) {
             </div>
           </div>
         </header>
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-x-hidden p-4 md:p-6">{children}</div>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-x-hidden p-4 md:p-5">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );

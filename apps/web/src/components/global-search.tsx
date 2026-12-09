@@ -25,7 +25,7 @@ function GlobalSearchForm() {
         aria-label="Search prompts"
         aria-keyshortcuts={SEARCH_SHORTCUT_KEY}
         placeholder="Search prompts"
-        className="h-9 pr-9 pl-9"
+        className="h-8 pr-9 pl-9 text-[12.5px]"
       />
       <kbd
         aria-hidden="true"

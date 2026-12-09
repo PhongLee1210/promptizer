@@ -14,9 +14,11 @@ interface PageHeaderProps {
   count?: number;
   back?: PageHeaderBackLink;
   actions?: ReactNode;
+  eyebrow?: string;
+  description?: string;
 }
 
-export function PageHeader({ title, count, back, actions }: PageHeaderProps) {
+export function PageHeader({ title, count, back, actions, eyebrow, description }: PageHeaderProps) {
   return (
     <header className="flex flex-col gap-2">
       {back && (
@@ -28,13 +30,19 @@ export function PageHeader({ title, count, back, actions }: PageHeaderProps) {
         </Button>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <h1 className="text-xl font-semibold tracking-tight break-words">{title}</h1>
-          {count !== undefined && (
-            <Badge variant="secondary" aria-label={`${count} items`}>
-              {count}
-            </Badge>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          {eyebrow && (
+            <p className="text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">{eyebrow}</p>
           )}
+          <div className="flex min-w-0 items-center gap-3">
+            <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.01em] break-words">{title}</h1>
+            {count !== undefined && (
+              <Badge variant="secondary" aria-label={`${count} items`}>
+                {count}
+              </Badge>
+            )}
+          </div>
+          {description && <p className="text-[13px] text-muted-foreground">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>

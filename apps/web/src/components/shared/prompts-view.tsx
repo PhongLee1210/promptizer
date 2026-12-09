@@ -117,7 +117,11 @@ export async function PromptsView({ params }: { params: PromptsListParams }) {
   if (libraryIsEmpty) {
     return (
       <>
-        <PageHeader title="All prompts" />
+        <PageHeader
+          title="All prompts"
+          eyebrow="Workspace"
+          description="All saved prompts, most recently updated first"
+        />
         <EmptyState
           icon={FileTextIcon}
           title="No prompts yet"
@@ -130,7 +134,13 @@ export async function PromptsView({ params }: { params: PromptsListParams }) {
 
   return (
     <>
-      <PageHeader title="All prompts" count={page.total} actions={<PromptsViewToggle params={params} />} />
+      <PageHeader
+        title="All prompts"
+        count={page.total}
+        eyebrow="Workspace"
+        description="All saved prompts, most recently updated first"
+        actions={<PromptsViewToggle params={params} />}
+      />
       <PromptsToolbar params={params} categories={categories} tagCounts={tagCounts} />
       <PromptsResults params={params} page={page} />
     </>

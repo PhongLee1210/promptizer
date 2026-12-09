@@ -67,7 +67,9 @@ export function AuthForm({ action, fields, submitLabel, confirmPasswordField }: 
         )}
         {fields.map((field) => (
           <Field key={field.name} data-invalid={fieldErrors[field.name] ? true : undefined}>
-            <FieldLabel htmlFor={field.name}>{field.label}</FieldLabel>
+            <FieldLabel htmlFor={field.name} className="text-xs font-semibold text-muted-foreground">
+              {field.label}
+            </FieldLabel>
             <Input
               id={field.name}
               name={field.name}

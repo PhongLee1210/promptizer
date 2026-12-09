@@ -1,8 +1,7 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 
 interface StateAction {
   label: string;
@@ -19,20 +18,18 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon: Icon, title, description, action, children }: EmptyStateProps) {
   return (
-    <Empty className="border border-dashed md:flex-1">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <Icon aria-hidden="true" />
-        </EmptyMedia>
-        <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription>{description}</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button asChild>
-          <Link href={action.href}>{action.label}</Link>
-        </Button>
-        {children}
-      </EmptyContent>
-    </Empty>
+    <div className="pz-l1 flex flex-col items-center gap-3 rounded-2xl border border-border p-10 text-center">
+      <span className="pz-tile grid size-[52px] place-items-center rounded-[14px] border border-(--pz-tile-border) text-(--pz-icon-active)">
+        <Icon aria-hidden="true" className="size-6" />
+      </span>
+      <div className="flex flex-col gap-1">
+        <p className="text-[15px] font-semibold">{title}</p>
+        <p className="text-[13px] text-muted-foreground">{description}</p>
+      </div>
+      <Button asChild>
+        <Link href={action.href}>{action.label}</Link>
+      </Button>
+      {children}
+    </div>
   );
 }

@@ -2,45 +2,40 @@ import { PASSWORD_MIN_LENGTH } from "@promptizer/shared";
 import { AuthForm } from "@/components/auth-form";
 import { PageHeader } from "@/components/page-header";
 import { ALL_PROMPTS_BACK_LINK } from "@/components/prompt-page-layout";
-import { Card, CardContent } from "@/components/ui/card";
 import { changeOwnPassword } from "@/server/auth-actions";
 
 export function ChangePasswordView() {
   return (
     <>
       <PageHeader title="Change password" back={ALL_PROMPTS_BACK_LINK} />
-      <div className="grid max-w-4xl gap-6 md:grid-cols-[16rem_1fr] md:gap-10">
+      <section className="pz-l1 flex w-full max-w-[680px] flex-col gap-4 rounded-2xl border border-border p-5">
         <div className="flex flex-col gap-1">
-          <h2 className="text-base font-semibold">Password</h2>
+          <h2 className="text-[15px] font-semibold">Password</h2>
           <p className="text-sm text-muted-foreground">
             Changing it signs you out everywhere else. Use at least {PASSWORD_MIN_LENGTH} characters.
           </p>
         </div>
-        <Card className="w-full max-w-md">
-          <CardContent>
-            <AuthForm
-              action={changeOwnPassword}
-              submitLabel="Change password"
-              confirmPasswordField={{ name: "confirmPassword", mustMatch: "newPassword" }}
-              fields={[
-                {
-                  name: "currentPassword",
-                  label: "Current password",
-                  type: "password",
-                  autoComplete: "current-password",
-                },
-                { name: "newPassword", label: "New password", type: "password", autoComplete: "new-password" },
-                {
-                  name: "confirmPassword",
-                  label: "Confirm new password",
-                  type: "password",
-                  autoComplete: "new-password",
-                },
-              ]}
-            />
-          </CardContent>
-        </Card>
-      </div>
+        <AuthForm
+          action={changeOwnPassword}
+          submitLabel="Change password"
+          confirmPasswordField={{ name: "confirmPassword", mustMatch: "newPassword" }}
+          fields={[
+            {
+              name: "currentPassword",
+              label: "Current password",
+              type: "password",
+              autoComplete: "current-password",
+            },
+            { name: "newPassword", label: "New password", type: "password", autoComplete: "new-password" },
+            {
+              name: "confirmPassword",
+              label: "Confirm new password",
+              type: "password",
+              autoComplete: "new-password",
+            },
+          ]}
+        />
+      </section>
     </>
   );
 }

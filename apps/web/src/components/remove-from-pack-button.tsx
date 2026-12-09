@@ -35,7 +35,7 @@ export function RemoveFromPackButton({ promptId }: { promptId: string }) {
       aria-label="Remove from pack"
       className="absolute top-2 right-2 bg-background"
     >
-      <XIcon aria-hidden="true" />
+      <XIcon aria-hidden="true" className="size-4" />
     </Button>
   );
 }

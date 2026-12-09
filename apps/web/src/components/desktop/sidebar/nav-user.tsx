@@ -44,7 +44,7 @@ export function NavUser({ user }: NavUserProps) {
             <SidebarMenuButton
               size="lg"
               aria-label={`Account menu for ${user.name}`}
-              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:mx-auto"
             >
               <UserSummary user={user} />
               <EllipsisVerticalIcon aria-hidden="true" className="ml-auto size-4" />

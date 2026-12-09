@@ -10,20 +10,20 @@ interface AuthCardProps {
   footer?: ReactNode;
 }
 
-const LOGO_SIZE_PX = 56;
-
 export function AuthCard({ title, description, children, footer }: AuthCardProps) {
   return (
     <main className="flex min-h-svh">
-      <div className="hidden bg-primary lg:block lg:w-1/3">
+      <div className="hidden border-r border-border bg-background lg:block lg:w-2/5">
         <div className="flex h-full flex-col items-center justify-center p-12 text-center">
           <div className="space-y-6">
-            <Link href="/" aria-label={APP_CONFIG.name} className="mx-auto block w-fit rounded-2xl bg-background p-3">
-              <Image src="/logo.png" alt="" width={LOGO_SIZE_PX} height={LOGO_SIZE_PX} priority />
+            <Link href="/" aria-label={APP_CONFIG.name} className="mx-auto block w-fit">
+              <span className="pz-tile grid size-20 place-items-center rounded-[14px] border border-(--pz-tile-border)">
+                <Image src="/logo.svg" alt="" width={44} height={44} priority unoptimized />
+              </span>
             </Link>
             <div className="space-y-2">
-              <h2 className="text-5xl font-light text-primary-foreground">{APP_CONFIG.name}</h2>
-              <p className="text-xl text-primary-foreground">{APP_CONFIG.meta.description}</p>
+              <h2 className="text-[26px] font-semibold tracking-[-0.01em] text-foreground">{APP_CONFIG.name}</h2>
+              <p className="text-[13.5px] leading-relaxed text-muted-foreground">{APP_CONFIG.meta.description}</p>
             </div>
           </div>
         </div>

@@ -16,7 +16,9 @@ export function PackFormFields({ values, fieldErrors, onChange }: PackFormFields
   return (
     <FieldGroup>
       <Field data-invalid={fieldErrors.name ? true : undefined}>
-        <FieldLabel htmlFor="pack-name">Name</FieldLabel>
+        <FieldLabel htmlFor="pack-name" className="text-xs font-semibold text-muted-foreground">
+          Name
+        </FieldLabel>
         <Input
           id="pack-name"
           name="name"

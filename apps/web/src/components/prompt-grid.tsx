@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
 
 export function PromptGrid({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">{children}</div>;
+  return <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3.5">{children}</div>;
 }

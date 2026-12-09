@@ -71,7 +71,9 @@ export function PromptFormFields({ values, categories, fieldErrors, onChange }: 
     <FieldGroup>
       <div className={cn("grid gap-6", categories.length > 0 && "md:grid-cols-[minmax(0,1fr)_16rem]")}>
         <Field data-invalid={fieldErrors.title ? true : undefined}>
-          <FieldLabel htmlFor="prompt-title">Title</FieldLabel>
+          <FieldLabel htmlFor="prompt-title" className="text-xs font-semibold text-muted-foreground">
+            Title
+          </FieldLabel>
           <Input
             id="prompt-title"
             name="title"
@@ -83,7 +85,9 @@ export function PromptFormFields({ values, categories, fieldErrors, onChange }: 
         </Field>
         {categories.length > 0 && (
           <Field data-invalid={fieldErrors.categoryId ? true : undefined}>
-            <FieldLabel htmlFor="prompt-category">Category</FieldLabel>
+            <FieldLabel htmlFor="prompt-category" className="text-xs font-semibold text-muted-foreground">
+              Category
+            </FieldLabel>
             <NativeSelect
               id="prompt-category"
               name="categoryId"
@@ -104,7 +108,9 @@ export function PromptFormFields({ values, categories, fieldErrors, onChange }: 
       </div>
       <Field data-invalid={fieldErrors.text ? true : undefined}>
         <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
-          <FieldLabel htmlFor="prompt-text">Prompt text</FieldLabel>
+          <FieldLabel htmlFor="prompt-text" className="text-xs font-semibold text-muted-foreground">
+            Prompt text
+          </FieldLabel>
           <EditorModeToggle mode={mode} onModeChange={setMode} />
         </div>
         <div className="grid gap-6 lg:grid-cols-2">
@@ -118,7 +124,7 @@ export function PromptFormFields({ values, categories, fieldErrors, onChange }: 
           />
           <section
             aria-label="Preview"
-            className={cn(EDITOR_PANE_CLASS, "border p-4", mode === "write" && "max-lg:hidden")}
+            className={cn(EDITOR_PANE_CLASS, "pz-well border p-4", mode === "write" && "max-lg:hidden")}
           >
             {values.text.trim() ? (
               <MarkdownPreview source={values.text} />

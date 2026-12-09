@@ -25,7 +25,7 @@ export function PromptsSearchForm({ params }: { params: PromptsListParams }) {
         aria-label="Search your prompts"
         aria-keyshortcuts={SEARCH_SHORTCUT_KEY}
         placeholder="Search title and text"
-        className="pl-8"
+        className="h-8 pl-8 text-[12.5px] md:text-[12.5px]"
         data-testid="list-search"
       />
       {params.category && <input type="hidden" name="category" value={params.category} />}

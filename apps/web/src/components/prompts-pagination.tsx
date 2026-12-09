@@ -16,7 +16,7 @@ export function PromptsPagination({ params, total, pageSize }: PromptsPagination
   const lastShown = Math.min(params.page * pageSize, total);
   return (
     <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Showing {firstShown}–{lastShown} of {total}
       </p>
       {lastPage > 1 && (
@@ -29,7 +29,7 @@ export function PromptsPagination({ params, total, pageSize }: PromptsPagination
               </Link>
             </Button>
           ) : null}
-          <span className="text-sm" aria-current="page">
+          <span className="text-xs" aria-current="page">
             Page {params.page} of {lastPage}
           </span>
           {params.page < lastPage ? (

@@ -13,7 +13,7 @@ interface AccountSheetProps {
   user: AuthUser;
 }
 
-const SHEET_ROW_CLASS = "h-12 w-full justify-start gap-3 text-base";
+const SHEET_ROW_CLASS = "h-12 w-full justify-start gap-3 text-sm";
 
 export function AccountSheet({ user }: AccountSheetProps) {
   const signOut = useSignOut();
@@ -29,7 +29,7 @@ export function AccountSheet({ user }: AccountSheetProps) {
           <UserAvatar name={user.name} />
         </Button>
       </SheetTrigger>
-      <SheetContent side="bottom" className="gap-0 rounded-t-xl pb-[env(safe-area-inset-bottom)]">
+      <SheetContent side="bottom" className="gap-0 rounded-t-2xl pz-l1 pb-[env(safe-area-inset-bottom)]">
         <SheetHeader>
           <SheetTitle className="truncate">{user.name}</SheetTitle>
           <SheetDescription className="truncate">{user.email}</SheetDescription>
@@ -37,16 +37,16 @@ export function AccountSheet({ user }: AccountSheetProps) {
         <div className="flex flex-col gap-1 px-2 pb-2">
           <Button asChild variant="ghost" className={SHEET_ROW_CLASS}>
             <Link href="/account/password">
-              <KeyRoundIcon aria-hidden="true" />
+              <KeyRoundIcon aria-hidden="true" className="size-5" />
               Change password
             </Link>
           </Button>
           <Button type="button" variant="ghost" className={SHEET_ROW_CLASS} onClick={() => setThemeMode(nextMode)}>
-            <ModeIcon aria-hidden="true" />
+            <ModeIcon aria-hidden="true" className="size-5" />
             Switch to {nextMode} mode
           </Button>
           <Button type="button" variant="ghost" className={SHEET_ROW_CLASS} onClick={signOut}>
-            <LogOutIcon aria-hidden="true" />
+            <LogOutIcon aria-hidden="true" className="size-5" />
             Sign out
           </Button>
         </div>

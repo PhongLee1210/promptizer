@@ -30,7 +30,7 @@ export function NavMain({ groups }: NavMainProps) {
               <SidebarMenuButton
                 asChild
                 tooltip="New prompt"
-                className="min-w-8 bg-primary text-primary-foreground duration-200 ease-linear hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
+                className="pz-nav-primary group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:mx-auto"
               >
                 <Link prefetch={false} href={NEW_PROMPT_URL}>
                   <PlusCircleIcon aria-hidden="true" />
@@ -50,7 +50,12 @@ export function NavMain({ groups }: NavMainProps) {
             <SidebarMenu>
               {group.items.map((item) => (
                 <SidebarMenuItem key={item.id}>
-                  <SidebarMenuButton asChild tooltip={item.title} isActive={pathname === item.url}>
+                  <SidebarMenuButton
+                    asChild
+                    tooltip={item.title}
+                    isActive={pathname === item.url}
+                    className="group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:mx-auto"
+                  >
                     <Link prefetch={false} href={item.url}>
                       <item.icon aria-hidden="true" />
                       <span>{item.title}</span>

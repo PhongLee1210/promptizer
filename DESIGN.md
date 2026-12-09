@@ -2,7 +2,7 @@
 
 > Intelligent Precision: minimal by design, powerful by function.
 
-**Status:** Proposed v1.0 — Audi-inspired, Promptizer-specific. This is a new specification, not a revision of an inspected repository DESIGN.md. Validate against the existing implementation before rollout.
+**Status:** v1.1 — the web dashboard section (§5.4) describes the implemented graphite v2 (60px rail, three-layer depth); the extension surfaces remain the v1.0 proposal pending rollout.
 
 ## 1. Brand identity
 
@@ -165,7 +165,31 @@ Use aligned full-width rows, section separators and a single consistent control 
 
 ### 5.4 Web dashboard
 
-Use flat, structured layouts with a desktop sidebar (approximately 200–240px), a content max-width of 1200px, responsive stacking and 16–24px gutters. Suggested navigation: Overview, History, Saved prompts, Settings. Include only features actually supported; these are proposed information architecture, not a requirement to implement new product functionality. At narrow widths collapse navigation accessibly and avoid horizontal scrolling. Prefer lists and tables over individual cards for repeated records. Show actual data only, with clear empty and error states.
+Implemented as the graphite v2 dashboard (`apps/web`). Dark-first with a light counterpart; the token source of truth is `apps/web/src/styles/presets/promptizer.css` (shadcn token names, oklch values), and the original design plan lives at `docs/promptizer-ui-improve/PLAN.md`.
+
+Workspace first: a 60px icon-only floating rail (40px nav targets, tooltips, a 3×20px brand edge bar on the active item, expandable to labels on demand via the trigger), full-width content by default, a 32px control scale, and a compact type scale (H1 26, section 15, card title 14, body 13.5, control 12.5, meta 12, chip 11 — Inter). Radii: controls 8, nav 10, cards 14, panels 16, chips pill.
+
+Depth is structural, never decorative, and uses exactly three layers:
+
+```
+┌──────────────────────────────────────────────┐
+│ L0 SUNKEN WELL   inset shadow                │  search, textareas, prompt preview
+│  ┌────────────────────────────────────────┐  │
+│  │ L1 RAISED  top highlight + soft drop   │  │  cards, panels, the rail
+│  │   ┌──────┐                             │  │
+│  │   │ L2   │ LIFTED TILE  bevel face     │  │  icon tiles, primary buttons
+│  │   └──────┘                             │  │
+│  └────────────────────────────────────────┘  │
+└──────────────────────────────────────────────┘  pressed = one layer down
+```
+
+- Blue means active, selected or primary only. Brand `#3B7DFA` for rings/edges/selection; `#2563EB` gradient for filled primary buttons (white text, 5.2:1).
+- The prompts list is an auto-fill card grid (min 250px columns) of L1 cards: 30px category icon tile, one-line title, two-line clamped excerpt, 11px chips (model chip brand-tinted), relative updated time. Hover lifts the card one step.
+- The prompt detail page splits a sunken preview well (L0) from a meta panel, with one inline action row: updated meta on the left, 32px icon buttons (Copy with a 1.4s check confirmation, Edit, Delete) on the right.
+- Forms (new/edit prompt, packs, password) sit in max-width 680px panels with sunken fields and a single primary Save, disabled until valid.
+- Packs render as the collections view: 52px folder tiles with counts in an auto-fill grid.
+- Icon-only controls always carry an aria-label plus tooltip; focus is a visible brand ring; motion is 120ms press, 150ms hover, all off under `prefers-reduced-motion`.
+- Intentional deviations from §2 foundations: web dashboard controls are 32px (not 36–40px) and panel radius is 16px (not 12px) — the compact scale is the point of v2; extension surfaces keep the v1 geometry.
 
 ## 6. Interaction state contract
 

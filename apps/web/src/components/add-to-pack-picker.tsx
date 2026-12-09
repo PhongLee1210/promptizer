@@ -50,7 +50,10 @@ export function AddToPackPicker({ packId }: { packId: string }) {
   }
 
   return (
-    <section aria-labelledby={`${inputId}-label`} className="flex flex-col gap-2 rounded-lg border p-3">
+    <section
+      aria-labelledby={`${inputId}-label`}
+      className="pz-l1 flex flex-col gap-2 rounded-xl border border-border p-3.5"
+    >
       <form onSubmit={handleSearch} className="flex gap-2">
         <Input
           id={inputId}
@@ -73,7 +76,7 @@ export function AddToPackPicker({ packId }: { packId: string }) {
                 key={prompt.id}
                 className="flex items-center justify-between gap-2 rounded-md px-2 py-1 hover:bg-muted"
               >
-                <span className="truncate text-sm">{prompt.title}</span>
+                <span className="truncate text-sm font-semibold">{prompt.title}</span>
                 <Button
                   type="button"
                   variant="outline"

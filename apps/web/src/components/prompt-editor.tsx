@@ -154,7 +154,9 @@ export function PromptEditor({ prompt, categories }: { prompt: Prompt; categorie
           </p>
         }
       />
-      <PromptFormFields values={values} categories={categories} fieldErrors={fieldErrors} onChange={handleChange} />
+      <section className="pz-l1 w-full max-w-[680px] rounded-2xl border border-border p-5">
+        <PromptFormFields values={values} categories={categories} fieldErrors={fieldErrors} onChange={handleChange} />
+      </section>
     </>
   );
 }

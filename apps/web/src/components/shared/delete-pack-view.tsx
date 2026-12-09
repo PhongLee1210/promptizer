@@ -10,8 +10,11 @@ export function DeletePackView({ pack }: { pack: CategorySummary }) {
   return (
     <>
       <PageHeader title="Delete pack" back={ALL_PACKS_BACK_LINK} />
-      <section aria-labelledby="delete-pack-question" className="flex max-w-xl flex-col gap-4 rounded-xl border p-6">
-        <h2 id="delete-pack-question" className="text-base font-semibold break-words">
+      <section
+        aria-labelledby="delete-pack-question"
+        className="pz-l1 flex w-full max-w-[680px] flex-col gap-4 rounded-2xl border border-border p-5"
+      >
+        <h2 id="delete-pack-question" className="text-[17px] font-semibold break-words">
           Delete &ldquo;{pack.name}&rdquo;?
         </h2>
         <p className="text-sm text-muted-foreground">

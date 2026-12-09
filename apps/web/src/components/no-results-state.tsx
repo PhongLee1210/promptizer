@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { SearchXIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 
 interface NoResultsStateProps {
   title: string;
@@ -12,19 +11,17 @@ interface NoResultsStateProps {
 
 export function NoResultsState({ title, description, actionLabel, actionHref }: NoResultsStateProps) {
   return (
-    <Empty className="border border-dashed md:flex-1">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <SearchXIcon aria-hidden="true" />
-        </EmptyMedia>
-        <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription>{description}</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button asChild variant="outline">
-          <Link href={actionHref}>{actionLabel}</Link>
-        </Button>
-      </EmptyContent>
-    </Empty>
+    <div className="pz-l1 flex flex-col items-center gap-3 rounded-2xl border border-border p-10 text-center">
+      <span className="pz-tile grid size-[52px] place-items-center rounded-[14px] border border-(--pz-tile-border) text-(--pz-icon-active)">
+        <SearchXIcon aria-hidden="true" className="size-6" />
+      </span>
+      <div className="flex flex-col gap-1">
+        <p className="text-[15px] font-semibold">{title}</p>
+        <p className="text-[13px] text-muted-foreground">{description}</p>
+      </div>
+      <Button asChild variant="outline">
+        <Link href={actionHref}>{actionLabel}</Link>
+      </Button>
+    </div>
   );
 }

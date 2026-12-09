@@ -49,6 +49,53 @@
   --font-sans: var(--font-inter), system-ui, sans-serif;
 }
 
+@utility pz-tile {
+  background: linear-gradient(180deg, var(--pz-tile-top), var(--pz-tile-bottom));
+  box-shadow:
+    inset 0 1px 0 var(--pz-tile-hi),
+    inset 0 -2px 3px var(--pz-tile-lo),
+    0 3px 7px var(--pz-shadow);
+}
+
+@utility pz-well {
+  background: var(--pz-well);
+  box-shadow:
+    inset 0 2px 4px var(--pz-shadow),
+    0 1px 0 var(--pz-hi);
+}
+
+@utility pz-l1 {
+  background: linear-gradient(180deg, var(--pz-surface-top), var(--card) 40%);
+  box-shadow:
+    inset 0 1px 0 var(--pz-hi),
+    0 2px 8px var(--pz-shadow);
+}
+
+@utility pz-primary {
+  background: linear-gradient(180deg, oklch(0.658 0.1822 260.7), var(--primary));
+  color: var(--primary-foreground);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.18),
+    0 4px 12px var(--pz-primary-glow);
+}
+
+:root {
+  --pz-hi: rgba(255, 255, 255, 0.6);
+  --pz-shadow: rgba(15, 23, 42, 0.12);
+  --pz-well: var(--muted);
+  --pz-surface-top: var(--card);
+  --pz-tile-top: var(--secondary);
+  --pz-tile-bottom: var(--muted);
+  --pz-tile-border: var(--border);
+  --pz-tile-hi: rgba(255, 255, 255, 0.5);
+  --pz-tile-lo: rgba(15, 23, 42, 0.08);
+  --pz-line: var(--border);
+  --pz-icon-active: var(--primary);
+  --pz-brand-glow: rgba(37, 99, 235, 0.22);
+  --pz-primary-glow: rgba(37, 99, 235, 0.3);
+}
+
 /* Default theme styles (used when no data-theme-preset is set or when 'default' is selected).
 These serve as the fallback; there is no separate default.css file. */
 :root {

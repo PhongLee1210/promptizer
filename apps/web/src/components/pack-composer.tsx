@@ -52,7 +52,11 @@ export function PackComposer({ packId, initialName = "" }: PackComposerProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex max-w-sm flex-col gap-6">
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="pz-l1 flex w-full max-w-[680px] flex-col gap-4 rounded-2xl border border-border p-5"
+    >
       {formError && (
         <Alert variant="destructive">
           <AlertDescription>{formError}</AlertDescription>
