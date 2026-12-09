@@ -38,7 +38,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ThemeBootScript />
       </head>
       <body className="min-h-screen antialiased">
-        <TooltipProvider>
+        <TooltipProvider delayDuration={120}>
           <PreferencesStoreProvider initialValues={PREFERENCE_DEFAULTS}>
             {children}
             <Toaster />

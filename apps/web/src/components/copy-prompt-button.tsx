@@ -6,7 +6,11 @@ import { Button } from "@/components/ui/button";
 
 const COPY_RESET_DELAY_MS = 1400;
 
-export function CopyPromptButton({ text }: { text: string }) {
+interface CopyPromptButtonProps extends React.ComponentProps<typeof Button> {
+  text: string;
+}
+
+export function CopyPromptButton({ text, ...props }: CopyPromptButtonProps) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -22,6 +26,8 @@ export function CopyPromptButton({ text }: { text: string }) {
       type="button"
       variant="outline"
       size="icon"
+      {...props}
+      data-slot="button"
       aria-label={copied ? "Copied" : "Copy prompt"}
       onClick={() => {
         navigator.clipboard.writeText(text).catch(() => {});
