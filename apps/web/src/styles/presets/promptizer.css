@@ -40,7 +40,6 @@
   --pz-active-bottom: oklch(0.927 0.0335 265.2);
   --pz-icon-active: oklch(0.546 0.2152 262.9);
   --pz-brand-glow: rgba(59, 125, 250, 0.14);
-  --pz-primary-glow: rgba(37, 99, 235, 0.38);
   --pz-ok: oklch(0.527 0.1371 150.1);
   --pz-tip-bg: oklch(0.208 0.0398 265.8);
   --pz-tip-text: oklch(0.984 0.0034 247.9);
@@ -97,7 +96,6 @@
   --pz-active-bottom: oklch(0.35 0.0723 260.7);
   --pz-icon-active: oklch(0.771 0.1164 260.9);
   --pz-brand-glow: rgba(59, 125, 250, 0.18);
-  --pz-primary-glow: rgba(37, 99, 235, 0.38);
   --pz-ok: oklch(0.8 0.1821 151.7);
   --pz-tip-bg: oklch(0.968 0.0069 247.9);
   --pz-tip-text: oklch(0.187 0.0151 266.8);
@@ -162,8 +160,7 @@
   color: var(--primary-foreground);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.18),
-    0 4px 12px var(--pz-primary-glow);
+    inset 0 -2px 3px rgba(0, 0, 0, 0.18);
 }
 
 [data-theme-preset="promptizer"] [data-sidebar="menu-button"].pz-nav-primary:hover {
@@ -171,8 +168,7 @@
   color: var(--primary-foreground);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.18),
-    0 6px 14px var(--pz-primary-glow);
+    inset 0 -2px 3px rgba(0, 0, 0, 0.18);
 }
 
 [data-theme-preset="promptizer"] [data-sidebar="menu-button"]:active:not([aria-haspopup]) {
@@ -215,8 +211,7 @@
   background: linear-gradient(180deg, oklch(0.658 0.1822 260.7), var(--primary));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.18),
-    0 4px 12px var(--pz-primary-glow);
+    inset 0 -2px 3px rgba(0, 0, 0, 0.18);
 }
 
 [data-theme-preset="promptizer"] [data-slot="button"][data-variant="default"]:hover {
