@@ -149,6 +149,16 @@ async function visibleText(page) {
   return page.evaluate(() => document.body.innerText);
 }
 
+const ACCOUNT_MENU_SELECTOR = `[aria-label="Account menu for ${ACCOUNT_NAME}"]`;
+
+async function waitForAccountMenu(page) {
+  await page.waitForSelector(ACCOUNT_MENU_SELECTOR, { timeout: UI_TIMEOUT_MS });
+}
+
+async function showsAccountMenu(page) {
+  return (await page.$(ACCOUNT_MENU_SELECTOR)) !== null;
+}
+
 async function waitForText(page, text) {
   await page.waitForFunction(
     (expected) => document.body.innerText.includes(expected),
@@ -251,7 +261,7 @@ async function registrationJourney(page) {
   await fillField(page, "Password", INITIAL_PASSWORD);
   await submit(page, "Create account");
   await waitForPath(page, SIGNED_IN_LANDING_PATH);
-  await waitForText(page, ACCOUNT_NAME);
+  await waitForAccountMenu(page);
   check("registration lands signed in on dashboard home showing the name", true);
 }
 
@@ -353,7 +363,7 @@ async function changePasswordJourney(page) {
   await page.goto(`${BASE_URL}${SIGNED_IN_LANDING_PATH}`);
   check(
     "user is still signed in after the change",
-    (await currentPathAndQuery(page)) === SIGNED_IN_LANDING_PATH && (await visibleText(page)).includes(ACCOUNT_NAME),
+    (await currentPathAndQuery(page)) === SIGNED_IN_LANDING_PATH && (await showsAccountMenu(page)),
   );
 
   await signOutViaUi(page);
