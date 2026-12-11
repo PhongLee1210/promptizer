@@ -82,8 +82,8 @@ export function AuthForm({ action, fields, submitLabel, confirmPasswordField }: 
             {fieldErrors[field.name] && <FieldError>{fieldErrors[field.name]}</FieldError>}
           </Field>
         ))}
-        <Button type="submit" disabled={pending}>
-          {pending ? "Please wait…" : submitLabel}
+        <Button type="submit" busy={pending}>
+          {submitLabel}
         </Button>
       </FieldGroup>
     </form>

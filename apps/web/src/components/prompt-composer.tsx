@@ -65,8 +65,8 @@ export function PromptComposer({ categories }: { categories: CategorySummary[] }
         <Button asChild variant="outline">
           <Link href="/prompts">Cancel</Link>
         </Button>
-        <Button type="submit" disabled={busy}>
-          {busy ? "Saving…" : "Save prompt"}
+        <Button type="submit" busy={busy}>
+          Save prompt
         </Button>
       </div>
     </form>

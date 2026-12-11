@@ -696,15 +696,17 @@ await runCase("prompt-picker", async (page, check, browser) => {
   const isDeletingVisibly = await page
     .waitForFunction(
       (input) => {
-        const panel = input.getRootNode().querySelector(".pz-picker__panel");
-        return panel?.getAttribute("aria-busy") === "true" && panel.innerText.includes("Deleting…");
+        const root = input.getRootNode();
+        const panel = root.querySelector(".pz-picker__panel");
+        const deleteButton = root.querySelector('button[aria-label="Deleting…"]');
+        return panel?.getAttribute("aria-busy") === "true" && deleteButton?.getAttribute("aria-busy") === "true";
       },
       { timeout: 5000 },
       pickerSearch,
     )
     .then(() => true)
     .catch(() => false);
-  check("while a delete is in flight the confirm panel shows Deleting… and is marked busy", isDeletingVisibly);
+  check("while a delete is in flight the delete button spins and the confirm panel is marked busy", isDeletingVisibly);
   releaseHeldDelete();
   await page.waitForFunction(
     (button) => button.getAttribute("aria-label") === "Delete prompt" && button.disabled,

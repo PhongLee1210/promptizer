@@ -41,9 +41,9 @@ export function DeletePackButton({ packId }: { packId: string }) {
           <AlertDescription>{failureMessage}</AlertDescription>
         </Alert>
       )}
-      <Button type="button" disabled={busy} onClick={handleDelete} className={SOLID_DESTRUCTIVE_BUTTON_CLASS}>
+      <Button type="button" busy={busy} onClick={handleDelete} className={SOLID_DESTRUCTIVE_BUTTON_CLASS}>
         <Trash2Icon aria-hidden="true" />
-        {busy ? "Deleting…" : "Delete pack"}
+        Delete pack
       </Button>
     </>
   );

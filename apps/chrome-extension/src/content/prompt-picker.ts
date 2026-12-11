@@ -682,12 +682,14 @@ export class PromptPicker {
       formError.textContent = "";
       editing.isSaving = true;
       saveButton.disabled = true;
+      saveButton.setAttribute("aria-busy", "true");
       cancelButton.disabled = true;
       const response = await this.callbacks.onSaveEdit(prompt.id, changes);
       if (thisOpening !== this.openCount || !this.isOpen) {
         return;
       }
       editing.isSaving = false;
+      saveButton.removeAttribute("aria-busy");
       if (response.ok) {
         this.library = {
           prompts: this.library.prompts.map((cached) => (cached.id === response.prompt.id ? response.prompt : cached)),
@@ -803,15 +805,15 @@ export class PromptPicker {
       deleteButton.disabled = true;
       cancelButton.disabled = true;
       relabelButton(deleteButton, "trash", DELETING_STATUS);
-      warning.textContent = DELETING_STATUS;
+      deleteButton.setAttribute("aria-busy", "true");
       this.panel.setAttribute("aria-busy", "true");
       const response = await this.callbacks.onDelete(prompt.id);
       if (thisOpening !== this.openCount || !this.isOpen) {
         return;
       }
       confirming.isDeleting = false;
+      deleteButton.removeAttribute("aria-busy");
       this.panel.removeAttribute("aria-busy");
-      warning.textContent = DELETE_WARNING;
       if (response.ok) {
         this.library = withoutPrompt(this.library, prompt.id);
         this.returnToList(null);

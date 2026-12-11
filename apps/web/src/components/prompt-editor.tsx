@@ -7,6 +7,7 @@ import { PromptFormFields } from "@/components/prompt-form-fields";
 import { promptBackLink } from "@/components/prompt-page-layout";
 import type { PromptFormValues } from "@/components/prompt-form-fields";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { AUTO_SAVE_DELAY_MS, createAutoSaver } from "@/lib/prompts/auto-save";
 import type { AutoSaveState, AutoSaver } from "@/lib/prompts/auto-save";
 import { savePromptRequest, toSaveResult } from "@/lib/prompts/prompt-client";
@@ -48,7 +49,12 @@ function SaveStatus({ state, invalid, onRetry }: { state: AutoSaveState; invalid
     case "pending":
       return <span className="text-muted-foreground">Unsaved changes</span>;
     case "saving":
-      return <span className="text-muted-foreground">Saving…</span>;
+      return (
+        <span className="inline-flex items-center text-muted-foreground animate-in fade-in duration-150">
+          <Spinner aria-hidden="true" role={undefined} aria-label={undefined} />
+          <span className="sr-only">Saving</span>
+        </span>
+      );
     case "saved":
       return <span className="text-muted-foreground">Saved</span>;
     case "failed":

@@ -30,7 +30,7 @@ export function RemoveFromPackButton({ promptId }: { promptId: string }) {
       type="button"
       variant="outline"
       size="icon-sm"
-      disabled={busy}
+      busy={busy}
       onClick={handleRemove}
       aria-label="Remove from pack"
       className="absolute top-2 right-2 bg-background"

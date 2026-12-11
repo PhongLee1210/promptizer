@@ -252,6 +252,15 @@ export const WINDOW_STYLE = `
     color: var(--pz-color-button-primary-content-default);
     animation: pz-win-spin 700ms linear infinite;
   }
+  button.pz-win__btn[aria-busy="true"]:disabled {
+    opacity: 1;
+    cursor: progress;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button.pz-win__btn[aria-busy="true"]::after {
+      animation-duration: 1.6s;
+    }
+  }
   @keyframes pz-win-spin {
     to {
       transform: rotate(360deg);

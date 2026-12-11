@@ -67,8 +67,8 @@ export function PackComposer({ packId, initialName = "" }: PackComposerProps) {
         <Button asChild variant="outline">
           <Link href="/packs">Cancel</Link>
         </Button>
-        <Button type="submit" disabled={busy}>
-          {busy ? "Saving…" : packId ? "Save pack" : "Create pack"}
+        <Button type="submit" busy={busy}>
+          {packId ? "Save pack" : "Create pack"}
         </Button>
       </div>
     </form>

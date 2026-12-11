@@ -81,7 +81,7 @@ export function AddToPackPicker({ packId }: { packId: string }) {
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={busyId === prompt.id}
+                  busy={busyId === prompt.id}
                   onClick={() => handleAdd(prompt.id)}
                 >
                   Add
