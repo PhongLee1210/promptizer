@@ -1,4 +1,6 @@
 import type { CSSProperties } from "react";
+import { FeatureRow } from "@/components/feature-row";
+import type { FeatureRowProps } from "@/components/feature-row";
 import { HeroField } from "@/components/hero-field";
 import { RewriteStage } from "@/components/rewrite-stage";
 
@@ -14,6 +16,49 @@ const NAV_LINKS = [
 ];
 
 const CYCLE_WORDS = ["ChatGPT", "Claude", "Gemini", "any text box"];
+
+const FEATURE_ROWS: FeatureRowProps[] = [
+  {
+    eyebrow: "Rewrite",
+    title: "The ramble becomes one clear paragraph",
+    body: "Filler, shorthand and panic punctuation come out. Your task, names and constraints stay in.",
+    points: [
+      "Keeps the original task and intent",
+      "Never answers or executes the prompt",
+      "Works in the language you typed",
+    ],
+    link: { label: "Watch the demo", href: "#top" },
+    scene: "rewrite",
+  },
+  {
+    eyebrow: "Change the tone",
+    title: "Same request, the register it needs",
+    body: "Professional for the application, friendly for the group chat, direct when you are out of patience. The meaning never moves.",
+    points: ["Professional, friendly or direct", "One paragraph out, every time", "Edit it before you use it"],
+    reverse: true,
+    scene: "tone",
+  },
+  {
+    eyebrow: "Translate",
+    title: "Draft in yours, send it in theirs",
+    body: "Write the prompt in the language you think in, then translate it before you send. Names, code terms and constraints stay untouched.",
+    points: ["English and Vietnamese", "Technical terms kept intact", "On-device, as always"],
+    scene: "translate",
+  },
+  {
+    eyebrow: "You stay in control",
+    title: "The preview is editable, and you press send",
+    body: "Promptizer never submits for you. Change a word, cut a clause, then send it yourself — or don't.",
+    points: [
+      "Editable preview before anything goes anywhere",
+      "No auto-send, ever",
+      "One global switch, no per-site settings",
+    ],
+    link: { label: "Read the FAQ", href: "#faq" },
+    reverse: true,
+    scene: "control",
+  },
+];
 
 const HERO_CHIPS = [
   { label: "Rewrite", icon: "spark" },
@@ -241,6 +286,12 @@ export default function LandingPage() {
             </div>
           </div>
         </section>
+
+        <div id="features">
+          {FEATURE_ROWS.map((row) => (
+            <FeatureRow key={row.eyebrow} {...row} />
+          ))}
+        </div>
 
         <section id="faq" className="section">
           <div className="wrap py-20 lg:py-24">
