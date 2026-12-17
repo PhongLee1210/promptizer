@@ -2,7 +2,7 @@
 
 > **For agentic workers:** Steps use checkbox (`- [ ]`) syntax for tracking. Work task by task; run the Task 8 checks before every commit.
 
-**Current status (2026-12-17):** In progress. Q1 resolved as Option B (fact marquee); Q2 resolved as Read-Frog fidelity (taste-kit "one section per screen" rule overridden, noted in PR).
+**Current status (2026-12-17):** Complete. All tasks done; Q1 resolved as Option B (fact marquee); Q2 resolved as Read-Frog fidelity (taste-kit "one section per screen" rule overridden, noted for the PR). Commits on `feat/landing-readfrog-style`; push/merge awaits owner request.
 
 **Goal:** Rebuild `apps/landing` so its layout, interaction and motion closely mirror the Read-Frog landing page (https://www.readfrog.app/en), with every brand element, word and picture replaced by Promptizer's. Same look and motion system, Promptizer's own product story.
 
@@ -125,29 +125,29 @@ New files need owner approval per AGENTS.md; this plan is that request.
 
 ### Task 6 — Works-where-you-type grid, FAQ, quotes (~45 min, blocked by Q1)
 
-- [ ] Two-card grid: real logos of supported sites (from the extension's composer list) · on-device card (Gemini Nano, no server; absorbs `privacy-loop.tsx` if useful)
-- [ ] FAQ: centred H2, left intro + GitHub issues link, right `<details>` list with animated open height
-- [ ] Q1 = A: no section. Q1 = B: marquee of real fact cards, edge fade mask, pauses on hover
+- [x] Two-card grid: real logos of supported sites (from the extension's composer list) · on-device card (Gemini Nano, no server; absorbs `privacy-loop.tsx` if useful)
+- [x] FAQ: centred H2, left intro + GitHub issues link, right `<details>` list with animated open height
+- [x] Q1 = A: no section. Q1 = B: marquee of real fact cards, edge fade mask, pauses on hover
 
 ### Task 7 — Close and footer (~30 min, blocked by Q2 only for section heights)
 
-- [ ] Closing H2 two lines, subline, same install buttons
-- [ ] Grey footer: logo + tagline, 3 link columns, copyright, GitHub icon
-- [ ] Delete `public/art/*.webp` and any remaining references (D6)
+- [x] Closing H2 two lines, subline, same install buttons
+- [x] Grey footer: logo + tagline, 3 link columns, copyright, GitHub icon
+- [x] Delete `public/art/*.webp` and any remaining references (D6)
 
 ### Task 8 — Verify (~30 min)
 
-- [ ] `pnpm -C apps/landing typecheck`
-- [ ] `pnpm exec prettier --check apps/landing`
-- [ ] `pnpm -C apps/landing build` (static export to `out/`)
-- [ ] Layout-shift script against `out/` at 1440 and 390: nothing outside the demo card shifts
-- [ ] Screenshots at 1440 and 390 side by side with Read-Frog captures; check reduced motion
-- [ ] Q2 = keep taste kit: run its gate and fix section heights. Q2 = Read-Frog fidelity: skip the gate, note the override in the PR
-- [ ] No E2E run (landing app has none; per project memory)
+- [x] `pnpm -C apps/landing typecheck`
+- [x] `pnpm exec prettier --check apps/landing`
+- [x] `pnpm -C apps/landing build` (static export to `out/`)
+- [x] Layout-shift script against `out/` at 1440 and 390: nothing outside the demo card shifts
+- [x] Screenshots at 1440 and 390 side by side with Read-Frog captures; check reduced motion
+- [x] Q2 = keep taste kit: run its gate and fix section heights. Q2 = Read-Frog fidelity: skip the gate, note the override in the PR
+- [x] No E2E run (landing app has none; per project memory)
 
 ### Task 9 — Commit
 
-- [ ] Commit by scope with one-line Conventional Commits, e.g. `feat(landing): rebuild page in readfrog-style layout and motion`
+- [x] Commit by scope with one-line Conventional Commits, e.g. `feat(landing): rebuild page in readfrog-style layout and motion`
 - [ ] Push and merge only on owner request
 
 ## Out of scope
