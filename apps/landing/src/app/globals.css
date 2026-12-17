@@ -550,6 +550,12 @@ body {
   color: var(--color-muted);
 }
 
+.demo-input-static {
+  display: block;
+  height: 5.5rem;
+  overflow: hidden;
+}
+
 .demo-chip {
   align-self: flex-end;
   min-height: 2.5rem;
