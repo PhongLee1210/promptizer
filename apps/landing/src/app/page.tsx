@@ -1,23 +1,82 @@
-import { PrivacyLoop } from "@/components/privacy-loop";
+import type { CSSProperties } from "react";
+import { HeroField } from "@/components/hero-field";
 import { RewriteStage } from "@/components/rewrite-stage";
 
 const INSTALL_URL = "https://github.com/PhongLee1210/promptizer#use-the-extension";
 const SOURCE_URL = "https://github.com/PhongLee1210/promptizer";
+const ISSUES_URL = "https://github.com/PhongLee1210/promptizer/issues";
+const RELEASES_URL = "https://github.com/PhongLee1210/promptizer/releases";
 
-const STEPS = [
-  { title: "Type the way you think", body: "Ramble, misspell, paste half a stack trace. Write it in any chat box." },
-  {
-    title: "Press the Promptizer chip",
-    body: "It sits next to the text box. Pick Refine, Shorten, a tone, or a translation.",
-  },
-  { title: "Edit the preview", body: "The rewrite appears as one paragraph you can change before it goes anywhere." },
-  { title: "Send it yourself", body: "Promptizer never submits. You stay the one who presses send." },
+const NAV_LINKS = [
+  { label: "Features", href: "#features" },
+  { label: "FAQ", href: "#faq" },
+  { label: "GitHub", href: SOURCE_URL },
 ];
 
-const ACTION_GROUPS = [
-  { name: "Rewrite", actions: ["Refine prompt", "Improve writing", "Fix grammar", "Shorten"] },
-  { name: "Change the tone", actions: ["Professional", "Friendly", "Direct"] },
-  { name: "Translate", actions: ["English", "Vietnamese"] },
+const CYCLE_WORDS = ["ChatGPT", "Claude", "Gemini", "any text box"];
+
+const HERO_CHIPS = [
+  { label: "Rewrite", icon: "spark" },
+  { label: "Change the tone", icon: "tone" },
+  { label: "Translate", icon: "globe" },
+] as const;
+
+const QUESTIONS = [
+  {
+    question: "Does my prompt leave my computer?",
+    answer:
+      "No. The rewrite runs in the browser's on-device Gemini Nano model. Promptizer has no server, no account and no API key.",
+  },
+  {
+    question: "Which browsers does it work in?",
+    answer:
+      "Chrome and Edge on desktop, through the browser's built-in Gemini Nano model. The first rewrite may wait while the browser downloads the model once.",
+  },
+  {
+    question: "What does it cost?",
+    answer:
+      "Nothing. Promptizer is free and open source under the MIT licence, and the model ships with your browser, so there is no API key and no subscription.",
+  },
+  {
+    question: "Which sites does it work on?",
+    answer:
+      "ChatGPT, Claude and Gemini are configured out of the box. On other chat sites the composer detector falls back to any visible text box.",
+  },
+  {
+    question: "Will it answer my prompt?",
+    answer:
+      "No. It only rewrites what you wrote. It keeps your task, names and constraints, and it does not add facts or new requirements.",
+  },
+  {
+    question: "Does it send the message for me?",
+    answer: "Never. The rewrite is a preview. You decide whether to use it and when to press send.",
+  },
+];
+
+const FOOTER_COLUMNS = [
+  {
+    title: "Product",
+    links: [
+      { label: "Features", href: "#features" },
+      { label: "FAQ", href: "#faq" },
+      { label: "Install", href: INSTALL_URL },
+    ],
+  },
+  {
+    title: "Project",
+    links: [
+      { label: "GitHub", href: SOURCE_URL },
+      { label: "MIT licence", href: `${SOURCE_URL}/blob/main/LICENSE` },
+      { label: "Releases", href: RELEASES_URL },
+    ],
+  },
+  {
+    title: "Help",
+    links: [
+      { label: "Report an issue", href: ISSUES_URL },
+      { label: "Read the README", href: SOURCE_URL },
+    ],
+  },
 ];
 
 const STRUCTURED_DATA = {
@@ -31,167 +90,243 @@ const STRUCTURED_DATA = {
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
 };
 
-const QUESTIONS = [
-  {
-    question: "Which browsers does it work in?",
-    answer:
-      "Chrome on desktop with the built-in Gemini Nano model. The first rewrite may wait while Chrome downloads the model once.",
-  },
-  {
-    question: "Does my prompt leave my computer?",
-    answer: "No. The rewrite runs in Chrome's on-device model. Promptizer has no server, no account and no API key.",
-  },
-  {
-    question: "Will it answer my prompt?",
-    answer:
-      "No. It only rewrites what you wrote. It keeps your task, names and constraints, and it does not add facts or new requirements.",
-  },
-  {
-    question: "Does it send the message for me?",
-    answer: "Never. The rewrite is a preview. You decide whether to use it and when to press send.",
-  },
-];
+function ChromeMark() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path d="M12 12 L3.34 7 A10 10 0 0 1 20.66 7 Z" fill="#EA4335" />
+      <path d="M12 12 L3.34 7 A10 10 0 0 1 12 22 Z" fill="#34A853" />
+      <path d="M12 12 L12 22 A10 10 0 0 1 20.66 7 Z" fill="#FBBC05" />
+      <circle cx="12" cy="12" r="5" fill="#fff" />
+      <circle cx="12" cy="12" r="4" fill="#4285F4" />
+    </svg>
+  );
+}
+
+function ChipIcon({ kind }: { kind: (typeof HERO_CHIPS)[number]["icon"] }) {
+  if (kind === "spark") {
+    return (
+      <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+        <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (kind === "tone") {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        width="15"
+        height="15"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      >
+        <path d="M4 7h4.5M12.5 7H20M4 12h7.5M15.5 12H20M4 17h2.5M10.5 17H20" />
+        <circle cx="10.5" cy="7" r="2" />
+        <circle cx="13.5" cy="12" r="2" />
+        <circle cx="8.5" cy="17" r="2" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="15"
+      height="15"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <ellipse cx="12" cy="12" rx="4" ry="9" />
+      <path d="M3 12h18" />
+    </svg>
+  );
+}
 
 export default function LandingPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
+
       <header className="site-header">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <a href="#top" className="flex items-center gap-2 text-lg font-semibold text-ink">
-            <img src="/logo.svg" alt="" width={28} height={28} />
+        <div className="wrap flex h-16 items-center justify-between gap-4">
+          <a href="#top" className="flex items-center gap-2.5 text-[1.05rem] font-semibold">
+            <img src="/logo.svg" alt="" width={26} height={26} />
             Promptizer
           </a>
-          <a href={INSTALL_URL} className="chip-button chip-button-quiet">
-            Get the extension
+          <nav className="hidden items-center gap-7 text-sm font-medium text-muted md:flex" aria-label="Main">
+            {NAV_LINKS.map((link) => (
+              <a key={link.label} href={link.href} className="transition-colors hover:text-ink">
+                {link.label}
+              </a>
+            ))}
+          </nav>
+          <a href={INSTALL_URL} className="btn-primary header-install">
+            <ChromeMark />
+            Install on Chrome
           </a>
         </div>
       </header>
 
       <main id="top">
-        <section className="mx-auto grid max-w-6xl gap-12 px-6 pt-10 pb-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center lg:pt-16">
-          <div className="hero-copy">
-            <h1 className="headline">
-              <span className="headline-messy">say it messy.</span>
-              <span className="headline-clean">Send it clear.</span>
+        <section className="hero">
+          <HeroField />
+          <div className="wrap relative z-[1] pb-20 pt-16 text-center md:pt-24">
+            <h1 className="hero-headline m-rise" style={{ "--d": "80ms" } as CSSProperties}>
+              Clean up your prompt in
+              <br />
+              <span className="hero-slot">
+                <span className="hero-slot-sizer" aria-hidden="true">
+                  any text box
+                </span>
+                <span className="sr-only">ChatGPT, Claude, Gemini or any text box</span>
+                {CYCLE_WORDS.map((word, index) => (
+                  <span
+                    key={word}
+                    className={`hero-cycle-word${index === 0 ? " hero-cycle-static" : ""}`}
+                    style={{ "--word-index": index } as CSSProperties}
+                    aria-hidden="true"
+                  >
+                    {word}
+                  </span>
+                ))}
+              </span>
             </h1>
-            <p className="mt-6 max-w-[44ch] text-lg text-graphite">
-              Promptizer rewrites a rambling prompt into one clean paragraph, right inside the chat box. It runs on
-              Chrome&apos;s built-in Gemini Nano, so your words stay on your computer.
+            <p
+              className="m-rise mx-auto mt-6 max-w-[52ch] text-lg text-muted"
+              style={{ "--d": "180ms" } as CSSProperties}
+            >
+              Promptizer rewrites a messy prompt into one clear paragraph — on your device, before you hit send.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a href={INSTALL_URL} className="chip-button">
-                Get the extension
-              </a>
-              <a href="#private" className="chip-button chip-button-quiet">
-                How it stays private
-              </a>
-            </div>
-          </div>
-          <RewriteStage />
-        </section>
-
-        <section className="band">
-          <div className="mx-auto max-w-6xl px-6 py-20">
-            <h2 className="section-title">Four steps, and the last one is yours</h2>
-            <div className="art-frame mt-10 aspect-[8/3]">
-              <img
-                src="/art/messy-to-clear.webp"
-                alt="Scribbled sticky notes straightening into one tidy paragraph card"
-                width={1536}
-                height={576}
-                loading="lazy"
-                decoding="async"
-              />
-            </div>
-            <ol className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-              {STEPS.map((step, index) => (
-                <li key={step.title}>
-                  <span className="step-number">{index + 1}</span>
-                  <h3 className="mt-3 text-lg font-semibold text-ink">{step.title}</h3>
-                  <p className="mt-2 text-graphite">{step.body}</p>
-                </li>
+            <div
+              className="m-rise mt-8 flex flex-wrap items-center justify-center gap-3"
+              style={{ "--d": "280ms" } as CSSProperties}
+            >
+              {HERO_CHIPS.map((chip) => (
+                <span key={chip.label} className="chip">
+                  <ChipIcon kind={chip.icon} />
+                  {chip.label}
+                </span>
               ))}
-            </ol>
+            </div>
+            <div
+              className="m-rise mt-8 flex flex-wrap items-center justify-center gap-3"
+              style={{ "--d": "380ms" } as CSSProperties}
+            >
+              <a href={INSTALL_URL} className="btn-primary">
+                <ChromeMark />
+                Install on Chrome
+              </a>
+              <a href={INSTALL_URL} className="btn-secondary">
+                Install on Edge
+              </a>
+            </div>
+            <div
+              className="m-rise mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2"
+              style={{ "--d": "480ms" } as CSSProperties}
+            >
+              <span className="proof-line">
+                <span className="proof-dot" aria-hidden="true" />
+                Runs on-device with Gemini Nano
+              </span>
+              <span className="proof-line">
+                <span className="proof-dot" aria-hidden="true" />
+                Free and open source
+              </span>
+            </div>
+            <div className="m-rise mx-auto mt-16 max-w-[62rem]" style={{ "--d": "300ms" } as CSSProperties}>
+              <RewriteStage />
+            </div>
           </div>
         </section>
 
-        <section id="private" className="mx-auto max-w-6xl px-6 py-24">
-          <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
-            <div className="max-w-[48ch]">
-              <h2 className="section-title">The whole trip happens on your machine</h2>
-              <p className="mt-4 text-lg text-graphite">
-                Gemini Nano ships inside Chrome, so the rewrite never needs a server. Run one below and watch where it
-                goes. Then switch the Wi‑Fi off and run it again.
-              </p>
-            </div>
-            <div className="art-frame aspect-[3/2]">
-              <img
-                src="/art/on-device.webp"
-                alt="A laptop rewriting a chat message locally, with a crossed-out cloud behind it"
-                width={1200}
-                height={800}
-                loading="lazy"
-                decoding="async"
-              />
-            </div>
-          </div>
-          <div className="mt-10">
-            <PrivacyLoop />
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-6xl px-6 pb-24">
-          <h2 className="section-title">Nine ways to rewrite</h2>
-          <p className="mt-4 max-w-[60ch] text-lg text-graphite">
-            Every action returns one paragraph and keeps your task, names and limits intact.
-          </p>
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            {ACTION_GROUPS.map((group) => (
-              <div key={group.name} className="action-group">
-                <h3 className="font-semibold text-ink">{group.name}</h3>
-                <ul className="mt-4 flex flex-wrap gap-2">
-                  {group.actions.map((action) => (
-                    <li key={action} className="action-tag">
-                      {action}
-                    </li>
-                  ))}
-                </ul>
+        <section id="faq" className="section">
+          <div className="wrap py-20 lg:py-24">
+            <h2 className="section-title text-center">Questions people ask first</h2>
+            <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+              <div>
+                <p className="max-w-[36ch] text-lg text-muted">
+                  Everything about where your prompt goes, what the rewrite touches, and what it never does.
+                </p>
+                <a
+                  href={ISSUES_URL}
+                  className="mt-5 inline-block font-medium text-signal underline-offset-4 hover:underline"
+                >
+                  Ask on GitHub
+                </a>
               </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="band">
-          <div className="mx-auto grid max-w-6xl gap-10 px-6 py-20 lg:grid-cols-[1fr_2fr]">
-            <h2 className="section-title">Questions people ask first</h2>
-            <div className="divide-y divide-line border-y border-line">
-              {QUESTIONS.map((item) => (
-                <details key={item.question} className="faq-item">
-                  <summary>{item.question}</summary>
-                  <p className="pb-5 text-graphite">{item.answer}</p>
-                </details>
-              ))}
+              <div className="divide-y divide-line border-y border-line">
+                {QUESTIONS.map((item) => (
+                  <details key={item.question} className="faq-item">
+                    <summary>{item.question}</summary>
+                    <p className="pb-5 text-muted">{item.answer}</p>
+                  </details>
+                ))}
+              </div>
             </div>
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-6 py-24 text-center">
-          <h2 className="headline mx-auto max-w-[16ch] text-balance">
-            <span className="headline-clean">Your next prompt, minus the mess.</span>
-          </h2>
-          <a href={INSTALL_URL} className="chip-button mt-8">
-            Get the extension
-          </a>
+        <section className="section text-center">
+          <div className="wrap py-24">
+            <h2 className="section-title mx-auto max-w-[18ch]">
+              Write the messy version.
+              <br />
+              Send the clear one.
+            </h2>
+            <p className="mx-auto mt-5 max-w-[44ch] text-lg text-muted">
+              One click turns the ramble into a paragraph you would actually send. You still press send.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
+              <a href={INSTALL_URL} className="btn-primary">
+                <ChromeMark />
+                Install on Chrome
+              </a>
+              <a href={INSTALL_URL} className="btn-secondary">
+                Install on Edge
+              </a>
+            </div>
+            <div className="mt-6 flex items-center justify-center">
+              <span className="proof-line">
+                <span className="proof-dot" aria-hidden="true" />
+                Runs on-device with Gemini Nano
+              </span>
+            </div>
+          </div>
         </section>
       </main>
 
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-sm text-graphite">
-          <span>Promptizer runs on your device. No accounts, no tracking.</span>
-          <a href={SOURCE_URL} className="underline-offset-4 hover:underline">
-            Source on GitHub
-          </a>
+      <footer className="border-t border-line bg-page">
+        <div className="wrap grid gap-12 py-16 md:grid-cols-[minmax(0,5fr)_repeat(3,minmax(0,2fr))]">
+          <div>
+            <a href="#top" className="flex items-center gap-2.5 text-[1.05rem] font-semibold">
+              <img src="/logo.svg" alt="" width={26} height={26} />
+              Promptizer
+            </a>
+            <p className="mt-4 max-w-[30ch] text-sm text-muted">Messy prompt in, clear prompt out. On your device.</p>
+          </div>
+          {FOOTER_COLUMNS.map((column) => (
+            <div key={column.title}>
+              <h3 className="text-sm font-semibold">{column.title}</h3>
+              <ul className="mt-4 grid gap-3 text-sm text-muted">
+                {column.links.map((link) => (
+                  <li key={link.label}>
+                    <a href={link.href} className="transition-colors hover:text-ink">
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div className="border-t border-line">
+          <div className="wrap flex flex-wrap items-center justify-between gap-3 py-6 text-sm text-muted">
+            <span>© 2026 Promptizer · MIT licence</span>
+            <span>No accounts, no tracking.</span>
+          </div>
         </div>
       </footer>
     </>

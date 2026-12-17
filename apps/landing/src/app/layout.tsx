@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Kalam } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap" });
-const kalam = Kalam({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-kalam", display: "swap" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
-export const viewport: Viewport = { themeColor: "#E8EDF4" };
+export const viewport: Viewport = { themeColor: "#f5f5f5" };
 
 const TITLE = "Promptizer: messy prompt in, clear prompt out";
 const DESCRIPTION =
@@ -23,7 +22,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${bricolage.variable} ${kalam.variable}`} suppressHydrationWarning>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
       <body>{children}</body>
     </html>
   );
