@@ -1225,6 +1225,162 @@ body {
   }
 }
 
+.grid-2 {
+  display: grid;
+  gap: 1.5rem;
+  padding-block: 4.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+@media (max-width: 767px) {
+  .grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 3.25rem;
+  }
+}
+
+.panel-card {
+  border-radius: 24px;
+  background: var(--color-page);
+  padding: 2.25rem;
+}
+
+@media (max-width: 767px) {
+  .panel-card {
+    padding: 1.75rem;
+  }
+}
+
+.panel-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.panel-note {
+  margin-top: 1.1rem;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--color-muted);
+  max-width: 38ch;
+}
+
+.site-marks {
+  margin-top: 1.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.site-marks li {
+  padding: 0.55rem 1.15rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.device-flow {
+  margin-top: 1.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  list-style: none;
+}
+
+.device-flow li {
+  padding: 0.55rem 0.95rem;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.flow-arrow {
+  color: var(--color-signal);
+  flex-shrink: 0;
+}
+
+.device-stat {
+  margin-top: 1.4rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.quotes {
+  padding-block: 4.5rem;
+}
+
+@media (max-width: 767px) {
+  .quotes {
+    padding-block: 3.25rem;
+  }
+}
+
+.quotes-sub {
+  margin-top: 0.9rem;
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.marquee {
+  margin-top: 2.25rem;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+}
+
+.marquee-copy {
+  display: flex;
+  gap: 1rem;
+  padding-right: 1rem;
+}
+
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+.fact-card {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 18rem;
+  padding: 1.1rem 1.3rem;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+
+.fact-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 999px;
+  color: var(--color-signal);
+  background: var(--color-signal-tint);
+}
+
+.fact-title {
+  font-weight: 600;
+}
+
+.fact-detail {
+  margin-top: 0.15rem;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
 .site-header {
   position: sticky;
   top: 0;
@@ -1232,6 +1388,22 @@ body {
   background: rgb(255 255 255 / 0.88);
   backdrop-filter: saturate(1.3) blur(12px);
   border-bottom: 1px solid var(--color-line);
+}
+
+:root {
+  interpolate-size: allow-keywords;
+}
+
+.faq-item::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height 300ms var(--ease-out-soft),
+    content-visibility 300ms allow-discrete;
+}
+
+.faq-item[open]::details-content {
+  height: auto;
 }
 
 .faq-item summary {

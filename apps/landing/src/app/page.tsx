@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { Fragment } from "react";
+import type { CSSProperties, SVGProps } from "react";
 import { FeatureRow } from "@/components/feature-row";
 import type { FeatureRowProps } from "@/components/feature-row";
 import { HeroField } from "@/components/hero-field";
@@ -97,6 +98,97 @@ const QUESTIONS = [
     answer: "Never. The rewrite is a preview. You decide whether to use it and when to press send.",
   },
 ];
+
+const SITE_MARKS = ["ChatGPT", "Claude", "Gemini"];
+
+const DEVICE_FLOW = ["Your text box", "Gemini Nano in your browser", "Editable preview"];
+
+const FACTS = [
+  { icon: "code", title: "Open source", detail: "MIT licence, full code on GitHub" },
+  { icon: "chip", title: "On-device", detail: "Gemini Nano runs inside your browser" },
+  { icon: "user", title: "No account", detail: "Nothing to sign up for" },
+  { icon: "cloud", title: "No upload", detail: "Prompts never leave your tab" },
+  { icon: "eye", title: "No tracking", detail: "No analytics, no telemetry" },
+  { icon: "tag", title: "Free", detail: "No subscription, no API key" },
+] as const;
+
+function FlowArrow() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="16"
+      height="16"
+      className="flow-arrow"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M5 12h13M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+function FactIcon({ kind }: { kind: (typeof FACTS)[number]["icon"] }) {
+  const common: SVGProps<SVGSVGElement> = {
+    viewBox: "0 0 24 24",
+    width: 18,
+    height: 18,
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.9,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": true,
+  };
+  if (kind === "code") {
+    return (
+      <svg {...common}>
+        <path d="M8.5 7L4 12l4.5 5M15.5 7L20 12l-4.5 5" />
+      </svg>
+    );
+  }
+  if (kind === "chip") {
+    return (
+      <svg {...common}>
+        <rect x="7" y="7" width="10" height="10" rx="2" />
+        <path d="M10 3v2M14 3v2M10 19v2M14 19v2M3 10h2M3 14h2M19 10h2M19 14h2" />
+      </svg>
+    );
+  }
+  if (kind === "user") {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="8.5" r="3.5" />
+        <path d="M5.5 20c1.2-3.2 3.6-4.8 6.5-4.8s5.3 1.6 6.5 4.8" />
+      </svg>
+    );
+  }
+  if (kind === "cloud") {
+    return (
+      <svg {...common}>
+        <path d="M7 18h10a4 4 0 0 0 .8-7.9A6 6 0 0 0 6.2 8.9 4.2 4.2 0 0 0 7 18Z" />
+        <path d="M4 21L20 4" />
+      </svg>
+    );
+  }
+  if (kind === "eye") {
+    return (
+      <svg {...common}>
+        <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+        <path d="M4.5 3.5l15 17" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M12.6 3H20v7.4L11.4 19a2 2 0 0 1-2.8 0L3 13.4a2 2 0 0 1 0-2.8L12.6 3Z" />
+      <circle cx="15.8" cy="7.2" r="1.3" />
+    </svg>
+  );
+}
 
 const FOOTER_COLUMNS = [
   {
@@ -292,6 +384,62 @@ export default function LandingPage() {
             <FeatureRow key={row.eyebrow} {...row} />
           ))}
         </div>
+
+        <section className="section">
+          <div className="wrap grid-2">
+            <div className="panel-card">
+              <h3 className="panel-title">Works where you type</h3>
+              <ul className="site-marks">
+                {SITE_MARKS.map((site) => (
+                  <li key={site}>{site}</li>
+                ))}
+              </ul>
+              <p className="panel-note">
+                These are configured out of the box. On other chat sites, the composer detector falls back to any
+                visible text box.
+              </p>
+            </div>
+            <div className="panel-card">
+              <h3 className="panel-title">Runs on your device</h3>
+              <ol className="device-flow">
+                {DEVICE_FLOW.map((stop, index) => (
+                  <Fragment key={stop}>
+                    {index > 0 ? <FlowArrow /> : null}
+                    <li>{stop}</li>
+                  </Fragment>
+                ))}
+              </ol>
+              <p className="device-stat">0 bytes sent to any server</p>
+              <p className="panel-note">No account, no API key, no upload. The model ships with the browser.</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="section">
+          <div className="wrap quotes">
+            <h2 className="section-title text-center">No testimonials. Just facts.</h2>
+            <p className="quotes-sub">Promptizer is new — here is everything verifiably true about it.</p>
+            <div className="marquee">
+              <div className="marquee-track m-marquee" style={{ "--marquee-ms": "32s" } as CSSProperties}>
+                {[0, 1].map((copy) => (
+                  <div className="marquee-copy" key={copy} aria-hidden={copy === 1}>
+                    {FACTS.map((fact) => (
+                      <div className="fact-card" key={fact.title}>
+                        <span className="fact-icon">
+                          <FactIcon kind={fact.icon} />
+                        </span>
+                        <div>
+                          <p className="fact-title">{fact.title}</p>
+                          <p className="fact-detail">{fact.detail}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
 
         <section id="faq" className="section">
           <div className="wrap py-20 lg:py-24">
