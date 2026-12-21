@@ -18,8 +18,8 @@
   },
   "devDependencies": {
     "@promptizer/config": "workspace:*",
-    "@types/node": "^26.0.0",
-    "@types/react": "^19.2.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.2.0",
     "typescript": "catalog:"
   }
